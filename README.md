@@ -2,7 +2,7 @@ AWR7+ is an independent, 100% driverless hardware control utility for the Dell A
 
 > **This project is not affiliated with, endorsed by, or connected to Dell Inc. or Alienware. Hardware control is performed via standard Windows WMI/ACPI interfaces. Use at your own risk.**
 
-Current release: **v4.0.5**.
+Current release: **v4.0.6**.
 
 ## Main Features
 

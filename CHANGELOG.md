@@ -2,6 +2,17 @@
 
 All notable changes to AWR7+ are documented here. Versions are generated from `version.json` by `bump-version.ps1`.
 
+## [4.0.6] - 2026-12-10
+
+### Added
+
+- **TUNING - CPU TEST benchmark/stress window** - new `CPU TEST` panel in TUNING opens a dedicated window for driverless CPU tests (Benchmark Single-Core, Benchmark Multi-Core, Stress CPU, Stress CPU+Memory). Tests use deterministic user-mode compute workloads with continuous integrity checks per worker, live telemetry (elapsed/remaining, score, CPU load, effective clock, package/core temp when available), and selectable instruction set, thread count, duration and priority.
+- **CPU benchmark results persistence** - successful benchmark runs save/merge Personal Best to `results/best_benchmark.json` and append run history to `results/benchmark_history.json` (last 100 entries), with culture-invariant JSON formatting.
+
+### Safety
+
+- CPU TEST is fully independent of PawnIO/OC: it runs with PawnIO missing or disabled, uses no kernel driver, and performs no WMI/MSR writes. PawnIO is used only as optional telemetry input when already available.
+
 ## [4.0.5] - 2026-12-08
 
 ### Changed

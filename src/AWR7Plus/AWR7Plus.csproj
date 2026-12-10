@@ -12,9 +12,9 @@
     <AssemblyTitle>AWR7+</AssemblyTitle>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Resources\AppIcon.ico</ApplicationIcon>
-    <Version>4.0.5</Version>
-    <AssemblyVersion>4.0.5.0</AssemblyVersion>
-    <FileVersion>4.0.5.0</FileVersion>
+    <Version>4.0.6</Version>
+    <AssemblyVersion>4.0.6.0</AssemblyVersion>
+    <FileVersion>4.0.6.0</FileVersion>
     <Authors>utumkodur</Authors>
     <Company>Independent Open-Source Project</Company>
     <Product>AWR7+</Product>
