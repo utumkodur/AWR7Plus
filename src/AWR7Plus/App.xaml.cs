@@ -238,7 +238,7 @@ namespace AWR7Plus
             // TUNING (optional PawnIO overclocking): always enabled, cards disabled until the
             // driver + IntelMSR module are ready. Never applies saved OC values on startup
             // unless the user opted in via ApplyTuningProfileOnStartup.
-            _tuningVm = new TuningViewModel(_pawnIo, _tuningProfiles, _log, _settings);
+            _tuningVm = new TuningViewModel(_pawnIo, _tuningProfiles, _log, _settings, _appDirectory);
             _sensorsVm = new SensorsViewModel(_sensors, _log, _settings.SensorColumnWidths);
             // Read-only safety lock: on unsupported hardware the LEDS / THERMALS tabs and the
             // tray write actions are disabled, and every hardware write is a no-op.

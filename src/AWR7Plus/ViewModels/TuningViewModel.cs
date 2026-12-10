@@ -6,9 +6,11 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Linq;
 using System.Windows.Input;
+using System.Windows;
 using System.Windows.Threading;
 using AWR7Plus.Models;
 using AWR7Plus.Services;
+using AWR7Plus.Views;
 
 namespace AWR7Plus.ViewModels
 {
@@ -36,6 +38,7 @@ namespace AWR7Plus.ViewModels
         private readonly IProfileStore _store;
         private readonly ILogService _log;
         private readonly AppSettings _settings;
+        private readonly string _appDirectory;
         private readonly DispatcherTimer _timer;
 
         // ---- PawnIO master switch state ----------------------------------------------------
@@ -691,13 +694,17 @@ namespace AWR7Plus.ViewModels
         public ICommand AcceptChangesCommand { get; }
         public ICommand DiscardChangesCommand { get; }
 
+        /// <summary>Command to open the CPU test window.</summary>
+        public ICommand OpenCpuTestCommand { get; private set; }
+
         public TuningViewModel(IPawnIoOcService pawnIo, IProfileStore store, ILogService log,
-            AppSettings settings = null)
+            AppSettings settings = null, string appDirectory = null)
         {
             _pawnIo = pawnIo;
             _store = store;
             _log = log;
             _settings = settings;
+            _appDirectory = string.IsNullOrWhiteSpace(appDirectory) ? AppContext.BaseDirectory : appDirectory;
 
             // Initialize PawnIO master switch state from service
             if (_pawnIo != null)
@@ -725,6 +732,9 @@ namespace AWR7Plus.ViewModels
             RefreshProfiles();
             ResetBaseline();
             RefreshTelemetry();
+
+            // Initialize CPU TEST command
+            OpenCpuTestCommand = new RelayCommand(OpenCpuTestWindow);
 
             _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
             _timer.Tick += (_, _) => RefreshTelemetry();
@@ -994,6 +1004,38 @@ namespace AWR7Plus.ViewModels
 
         /// <summary>The CLEAR button only makes sense with a ready backend; it is hidden otherwise.</summary>
         public bool CanClearThrottleLogs => IsPawnIoReady;
+
+        /// <summary>Opens the CPU stress test and benchmark window.</summary>
+        public void OpenCpuTestWindow()
+        {
+            try
+            {
+                var pawn = _pawnIo as PawnIoOcService;
+                var telemetry = new CpuTestTelemetrySource(pawn);
+                var store = new CpuTestResultStore(_appDirectory);
+                var engine = new CpuStressEngine(telemetry, _log);
+                var vm = new CpuTestViewModel(engine, store, pawn, _log);
+                var window = new CpuTestWindow(vm);
+
+                // Set owner and center if possible
+                var owner = Application.Current?.MainWindow;
+                if (owner != null && owner.IsVisible && owner != window)
+                {
+                    window.Owner = owner;
+                    window.WindowStartupLocation = WindowStartupLocation.CenterOwner;
+                }
+                else
+                {
+                    window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+                }
+
+                window.ShowDialog();
+            }
+            catch (Exception ex)
+            {
+                _log.Error("CPU TEST: failed to open window. " + ex.Message);
+            }
+        }
 
         /// <summary>
         /// Clears the latched limit logs behind the dim badges. Never throws and never leaves the

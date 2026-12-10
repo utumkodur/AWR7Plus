@@ -879,72 +879,109 @@
         <!-- ======================= BOTTOM ACTION & PROFILE BAR ======================= -->
         <Border Grid.Row="3" Background="{StaticResource CardSurface}" BorderBrush="{StaticResource BorderSoft}"
                 BorderThickness="1" CornerRadius="4" Padding="8,6" MinHeight="56" VerticalAlignment="Top"
-                IsEnabled="{Binding ControlsEnabled}" automation:AutomationProperties.Name="Tuning profile bar">
-            <Grid VerticalAlignment="Center">
+                automation:AutomationProperties.Name="Tuning profile bar">
+            <Grid>
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
+                    <!-- LEFT: Profiles and actions -->
                     <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
+                    <!-- RIGHT: CPU TEST panel -->
+                    <ColumnDefinition Width="280" MinWidth="240" />
                 </Grid.ColumnDefinitions>
 
-                <!-- NAME -->
-                <StackPanel Grid.Column="0" Margin="0,0,6,0" Width="150">
-                    <TextBlock Text="NAME" FontSize="9" FontWeight="Bold" Foreground="{StaticResource TextDim}"
-                               Margin="1,0,0,2" />
-                    <TextBox Text="{Binding ProfileName, UpdateSourceTrigger=PropertyChanged}" Height="22"
-                             Padding="4,1" FontSize="9.5" VerticalContentAlignment="Center"
-                             automation:AutomationProperties.Name="Tuning profile name"
-                             ToolTip="Name for this saved overclocking profile." />
-                </StackPanel>
+                <!-- LEFT CONTAINER: All existing profile/action controls -->
+                <Border Grid.Column="0" Background="{StaticResource CardSurface}" BorderBrush="{StaticResource BorderSoft}"
+                        BorderThickness="1" CornerRadius="4" Padding="8,6" MinHeight="56" VerticalAlignment="Top"
+                        IsEnabled="{Binding ControlsEnabled}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
 
-                <!-- PROFILE combo -->
-                <StackPanel Grid.Column="1" Margin="0,0,6,0" MaxWidth="220">
-                    <TextBlock Text="PROFILE" FontSize="9" FontWeight="Bold" Foreground="{StaticResource TextDim}"
-                               Margin="1,0,0,2" />
-                    <ComboBox ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedProfile}"
-                              Height="22" Padding="4,1" FontSize="9.5"
-                              automation:AutomationProperties.Name="Tuning profile list"
-                              ToolTip="Choose a saved overclocking profile to load its values into the editor." />
-                </StackPanel>
+                        <!-- NAME -->
+                        <StackPanel Grid.Column="0" Margin="0,0,6,0" Width="150">
+                            <TextBlock Text="NAME" FontSize="9" FontWeight="Bold" Foreground="{StaticResource TextDim}"
+                                       Margin="1,0,0,2" />
+                            <TextBox Text="{Binding ProfileName, UpdateSourceTrigger=PropertyChanged}" Height="22"
+                                     Padding="4,1" FontSize="9.5" VerticalContentAlignment="Center"
+                                     automation:AutomationProperties.Name="Tuning profile name"
+                                     ToolTip="Name for this saved overclocking profile." />
+                        </StackPanel>
 
-                <Button Grid.Column="2" Content="SAVE" Style="{StaticResource TechButton}" Margin="0,0,5,0"
-                        Height="22" Padding="6,2" FontSize="9.5" VerticalAlignment="Bottom"
-                        Command="{Binding SaveProfileCommand}" ToolTip="Save the current values as a named profile." />
-                <Button Grid.Column="3" Content="DELETE" Style="{StaticResource TechButton}" Margin="0,0,5,0"
-                        Height="22" Padding="6,2" FontSize="9.5" VerticalAlignment="Bottom"
-                        Command="{Binding DeleteProfileCommand}" IsEnabled="{Binding CanDeleteProfile}"
-                        ToolTip="Remove the selected saved profile." />
-                <Button Grid.Column="4" Content="READ FROM CPU" Style="{StaticResource TechButton}" Margin="0,0,5,0"
-                        Height="22" Padding="8,2" FontSize="9.5" VerticalAlignment="Bottom"
-                        Command="{Binding ReadFromCpuCommand}"
-                        ToolTip="Refresh every editor value from the CPU's current MSR/mailbox state."
-                        automation:AutomationProperties.Name="READ FROM CPU" />
-                <Button Grid.Column="5" Content="RESET DEFAULTS" Style="{StaticResource TechButton}" Margin="0,0,5,0"
-                        Height="22" Padding="8,2" FontSize="9.5" VerticalAlignment="Bottom"
-                        Command="{Binding ResetDefaultsCommand}"
-                        ToolTip="Reset all editor values to safe defaults (does not write to the CPU)."
-                        automation:AutomationProperties.Name="RESET DEFAULTS" />
-                <Button Grid.Column="6" Content="APPLY NOW" Style="{StaticResource TechButton}" Margin="0,0,5,0"
-                        Height="22" Padding="8,2" FontSize="9.5" VerticalAlignment="Bottom"
-                        Command="{Binding ApplyNowCommand}"
-                        ToolTip="Write the current editor values to the CPU MSRs immediately."
-                        automation:AutomationProperties.Name="APPLY NOW" />
-                <Button Grid.Column="7" Content="ACCEPT" Style="{StaticResource AcceptButton}" Margin="0,0,5,0"
-                        Width="76" Height="22" Padding="8,2" FontSize="9.5" VerticalAlignment="Bottom"
-                        Command="{Binding AcceptChangesCommand}" IsEnabled="{Binding HasPendingChanges}"
-                        ToolTip="Accept the current editor values as the new baseline."
-                        automation:AutomationProperties.Name="Accept tuning changes" />
-                <Button Grid.Column="8" Content="DISCARD" Style="{StaticResource DiscardButton}"
-                        Width="82" Height="22" Padding="8,2" FontSize="9.5" VerticalAlignment="Bottom"
-                        Command="{Binding DiscardChangesCommand}" IsEnabled="{Binding HasPendingChanges}"
-                        ToolTip="Discard unaccepted edits and restore the last accepted state."
-                        automation:AutomationProperties.Name="Discard tuning changes" />
+                        <!-- PROFILE combo -->
+                        <StackPanel Grid.Column="1" Margin="0,0,6,0" MaxWidth="220">
+                            <TextBlock Text="PROFILE" FontSize="9" FontWeight="Bold" Foreground="{StaticResource TextDim}"
+                                       Margin="1,0,0,2" />
+                            <ComboBox ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedProfile}"
+                                      Height="22" Padding="4,1" FontSize="9.5"
+                                      automation:AutomationProperties.Name="Tuning profile list"
+                                      ToolTip="Choose a saved overclocking profile to load its values into the editor." />
+                        </StackPanel>
+
+                        <Button Grid.Column="2" Content="SAVE" Style="{StaticResource TechButton}" Margin="0,0,5,0"
+                                Height="22" Padding="6,2" FontSize="9.5" VerticalAlignment="Bottom"
+                                Command="{Binding SaveProfileCommand}" ToolTip="Save the current values as a named profile." />
+                        <Button Grid.Column="3" Content="DELETE" Style="{StaticResource TechButton}" Margin="0,0,5,0"
+                                Height="22" Padding="6,2" FontSize="9.5" VerticalAlignment="Bottom"
+                                Command="{Binding DeleteProfileCommand}" IsEnabled="{Binding CanDeleteProfile}"
+                                ToolTip="Remove the selected saved profile." />
+                        <Button Grid.Column="4" Content="READ FROM CPU" Style="{StaticResource TechButton}" Margin="0,0,5,0"
+                                Height="22" Padding="8,2" FontSize="9.5" VerticalAlignment="Bottom"
+                                Command="{Binding ReadFromCpuCommand}"
+                                ToolTip="Refresh every editor value from the CPU's current MSR/mailbox state."
+                                automation:AutomationProperties.Name="READ FROM CPU" />
+                        <Button Grid.Column="5" Content="RESET DEFAULTS" Style="{StaticResource TechButton}" Margin="0,0,5,0"
+                                Height="22" Padding="8,2" FontSize="9.5" VerticalAlignment="Bottom"
+                                Command="{Binding ResetDefaultsCommand}"
+                                ToolTip="Reset all editor values to safe defaults (does not write to the CPU)."
+                                automation:AutomationProperties.Name="RESET DEFAULTS" />
+                        <Button Grid.Column="6" Content="APPLY NOW" Style="{StaticResource TechButton}" Margin="0,0,5,0"
+                                Height="22" Padding="8,2" FontSize="9.5" VerticalAlignment="Bottom"
+                                Command="{Binding ApplyNowCommand}"
+                                ToolTip="Write the current editor values to the CPU MSRs immediately."
+                                automation:AutomationProperties.Name="APPLY NOW" />
+                        <Button Grid.Column="7" Content="ACCEPT" Style="{StaticResource AcceptButton}" Margin="0,0,5,0"
+                                Width="76" Height="22" Padding="8,2" FontSize="9.5" VerticalAlignment="Bottom"
+                                Command="{Binding AcceptChangesCommand}" IsEnabled="{Binding HasPendingChanges}"
+                                ToolTip="Accept the current editor values as the new baseline."
+                                automation:AutomationProperties.Name="Accept tuning changes" />
+                        <Button Grid.Column="8" Content="DISCARD" Style="{StaticResource DiscardButton}"
+                                Width="82" Height="22" Padding="8,2" FontSize="9.5" VerticalAlignment="Bottom"
+                                Command="{Binding DiscardChangesCommand}" IsEnabled="{Binding HasPendingChanges}"
+                                ToolTip="Discard unaccepted edits and restore the last accepted state."
+                                automation:AutomationProperties.Name="Discard tuning changes" />
+                    </Grid>
+                </Border>
+
+                <!-- RIGHT CONTAINER: CPU TEST panel -->
+                <Border Grid.Column="1" Background="{StaticResource BgTile}" BorderBrush="{StaticResource BorderSoft}"
+                        BorderThickness="1" CornerRadius="4" Padding="10,6" Margin="8,0,0,0">
+                    <StackPanel>
+                        <!-- Header -->
+                        <TextBlock Text="CPU TEST" FontSize="11" FontWeight="Bold"
+                                   Foreground="{DynamicResource Accent}" VerticalAlignment="Center" Margin="0,0,0,4" />
+                        <TextBlock Text="STABILITY / BENCHMARK" FontSize="8.5" Foreground="{StaticResource TextDim}"
+                                   Margin="0,2,0,10" />
+
+                        <!-- Info text -->
+                        <TextBlock Text="Runs without PawnIO" FontSize="8.5" Foreground="{StaticResource TextDim}"
+                                   Margin="0,0,0,16" />
+
+                        <!-- CPU TEST button -->
+                        <Button Content="CPU TEST" Style="{StaticResource TechButton}" Height="24"
+                                Padding="10,3" FontSize="9.5" VerticalAlignment="Center"
+                                Command="{Binding OpenCpuTestCommand}"
+                                automation:AutomationProperties.Name="Open CPU test"
+                                ToolTip="Open CPU stress test and benchmark window (runs without PawnIO)." />
+                    </StackPanel>
+                </Border>
             </Grid>
         </Border>
 

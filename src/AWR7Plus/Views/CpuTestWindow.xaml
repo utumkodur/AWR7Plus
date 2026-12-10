@@ -1,0 +1,179 @@
+<Window x:Class="AWR7Plus.Views.CpuTestWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:automation="clr-namespace:System.Windows.Automation;assembly=PresentationCore"
+        Title="AWR7+ - CPU TEST" Width="980" Height="720" MinWidth="900" MinHeight="640"
+        WindowStyle="None" ResizeMode="CanResize" ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
+        Background="{StaticResource BgDeep}" BorderBrush="{DynamicResource AccentDim}" BorderThickness="1">
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <StackPanel Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center">
+            <TextBlock Text="CPU STRESS TEST &amp; BENCHMARK" FontSize="18" FontWeight="Bold"
+                       Foreground="{StaticResource TextValue}" VerticalAlignment="Center" Margin="0,0,24,0" />
+            <TextBlock Text="Aurora R5-R8 / Intel 6th-9th gen / no driver required / runs without PawnIO"
+                       FontSize="11" Foreground="{StaticResource TextDim}" VerticalAlignment="Center" />
+        </StackPanel>
+
+        <!-- Body -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Left column: Configuration card -->
+            <Border Grid.Column="0" Background="{StaticResource CardSurface}" BorderBrush="{DynamicResource AccentDim}"
+                    BorderThickness="1" CornerRadius="4" Padding="16">
+                <StackPanel Margin="0,8">
+                    <TextBlock Text="CONFIGURATION" FontSize="12" FontWeight="Bold"
+                               Foreground="{StaticResource TextMain}" Margin="0,0,0,12" />
+
+                    <ComboBox ItemsSource="{Binding Modes}" SelectedItem="{Binding SelectedMode}"
+                              automation:AutomationProperties.Name="CPU test mode"
+                              VerticalAlignment="Center" Margin="0,0,0,8" />
+                    <ComboBox ItemsSource="{Binding InstructionSets}" SelectedItem="{Binding SelectedInstructionSet}"
+                              automation:AutomationProperties.Name="CPU test instruction set"
+                              VerticalAlignment="Center" Margin="0,0,0,8" />
+                    <TextBox Text="{Binding SelectedThreadCount, UpdateSourceTrigger=PropertyChanged}"
+                             automation:AutomationProperties.Name="CPU test threads"
+                             HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="0,0,0,8" />
+                    <ComboBox ItemsSource="{Binding DurationPresets}" SelectedItem="{Binding DurationMinutes}"
+                              automation:AutomationProperties.Name="CPU test duration"
+                              VerticalAlignment="Center" Margin="0,0,0,8" />
+                    <TextBlock Text="Duration 0 = Infinite (runs until stopped)" FontSize="10"
+                               Foreground="{StaticResource TextDim}" HorizontalAlignment="Stretch"
+                               VerticalAlignment="Center" Margin="0,0,0,12" />
+
+                    <ComboBox ItemsSource="{Binding Priorities}" SelectedItem="{Binding SelectedPriority}"
+                              automation:AutomationProperties.Name="CPU test priority"
+                              VerticalAlignment="Center" Margin="0,0,0,16" />
+
+                    <StackPanel Orientation="Horizontal">
+                        <Button Content="START" Style="{StaticResource TechButton}"
+                                Command="{Binding StartCommand}"
+                                automation:AutomationProperties.Name="Start CPU test"
+                                Margin="0,0,8,0" MinWidth="90" />
+                        <Button Content="STOP" Style="{StaticResource TechButton}"
+                                Command="{Binding StopCommand}"
+                                automation:AutomationProperties.Name="Stop CPU test"
+                                MinWidth="90" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Right column: Live telemetry card -->
+            <Border Grid.Column="1" Background="{StaticResource CardSurface}" BorderBrush="{DynamicResource AccentDim}"
+                    BorderThickness="1" CornerRadius="4" Padding="16">
+                <Grid Margin="0,8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Title -->
+                    <TextBlock Grid.Row="0" Text="LIVE TELEMETRY" FontSize="12" FontWeight="Bold"
+                               Foreground="{StaticResource TextMain}" Margin="0,0,0,12" />
+
+                    <!-- Telemetry rows -->
+                    <Grid Grid.Row="1">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                    <!-- Status -->
+                    <TextBlock automation:AutomationProperties.Name="CPU test status" Grid.Row="0" Text="{Binding StatusText}" FontSize="14" FontWeight="Bold"
+                               Foreground="{StaticResource TextValue}" VerticalAlignment="Center" Grid.ColumnSpan="2" />
+                    <!-- Elapsed / Remaining -->
+                    <Grid Grid.Row="1">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{Binding ElapsedText}" FontSize="11" Foreground="{StaticResource TextDim}"
+                                   VerticalAlignment="Center" Grid.Column="0" Margin="0,6,0,0" />
+                        <TextBlock Text="{Binding RemainingText}" FontSize="11" Foreground="{StaticResource TextMain}"
+                                   VerticalAlignment="Center" Grid.Column="1" Margin="8,6,0,0" HorizontalAlignment="Right" />
+                    </Grid>
+
+                    <!-- Progress bar -->
+                    <Grid Grid.Row="2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ProgressBar Minimum="0" Maximum="100" Value="{Binding ProgressValue, Mode=OneWay}"
+                                     VerticalAlignment="Center" Margin="0,6" />
+                        <TextBlock Text="{Binding ProgressText}" FontSize="11" Foreground="{StaticResource TextMain}"
+                                   VerticalAlignment="Center" Grid.Column="1" HorizontalAlignment="Right" Margin="8,6,0,0" />
+                    </Grid>
+
+                    <!-- CpuLoad / Clock / Temp -->
+                    <TextBlock Grid.Row="3" Text="{Binding CpuLoadText}" FontSize="11" Foreground="{StaticResource TextDim}"
+                               VerticalAlignment="Center" Margin="0,6,0,0" />
+                    <TextBlock Grid.Row="4" Text="{Binding ClockText}" FontSize="11" Foreground="{StaticResource TextMain}"
+                               VerticalAlignment="Center" Margin="0,6,0,0" />
+                    <TextBlock Grid.Row="5" Text="{Binding TempText}" FontSize="11" Foreground="{StaticResource TextValue}"
+                               VerticalAlignment="Center" Margin="0,6,0,0" FontWeight="SemiBold" />
+
+                    <!-- Errors -->
+                    <Border Background="#2A303C" BorderBrush="#1E242F" BorderThickness="1"
+                            CornerRadius="3" Padding="8" Margin="0,12">
+                        <TextBlock automation:AutomationProperties.Name="CPU test errors" Text="{Binding ErrorText}" FontSize="11" Foreground="{StaticResource TextDim}" />
+                    </Border>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- Footer: Result card -->
+        <Border Grid.Row="2" Background="{StaticResource CardSurface}" BorderBrush="{DynamicResource AccentDim}"
+                BorderThickness="1" CornerRadius="4" Padding="16">
+            <StackPanel Margin="0,8">
+                <TextBlock Text="RESULTS" FontSize="12" FontWeight="Bold"
+                           Foreground="{StaticResource TextMain}" Margin="0,0,0,12" />
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                <!-- Best results -->
+                <TextBlock Text="{Binding BestSingleText}" FontSize="13" FontWeight="SemiBold"
+                           Foreground="{StaticResource Accent}" VerticalAlignment="Center" Grid.ColumnSpan="2" Margin="0,0,0,8" />
+                <TextBlock Text="{Binding BestMultiText}" FontSize="13" FontWeight="SemiBold"
+                           Foreground="{StaticResource Accent}" VerticalAlignment="Center" Grid.Row="1" Grid.Column="0" Margin="0,0,0,8" />
+                <TextBlock Text="{Binding ResultText}" TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource TextMain}"
+                           VerticalAlignment="Center" Grid.Row="1" Grid.Column="1" Margin="8,0,0,0" />
+
+                <!-- Close button -->
+                <Button Content="CLOSE" Style="{StaticResource TechButton}"
+                        Click="Close_Click"
+                        automation:AutomationProperties.Name="Close CPU test"
+                        HorizontalAlignment="Right" MinWidth="100" Margin="0,16,0,0" />
+                </Grid>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>
