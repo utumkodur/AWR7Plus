@@ -17,7 +17,7 @@ All notable changes to AWR7+ are documented here. Versions are generated from `v
 
 ### Changed
 
-- **TUNING — opcjonalny switch PawnIO (domyślnie OFF)** — nowy przełącznik w sekcji TUNING pozwala użytkownikowi włączyć/lub wyłączyć moduł PawnIO bez konieczności instalacji/desinstalowania drivera. Domyślny stan to **OFF** — brak ładowania `PawnIOLib.dll` ani `IntelMSR.bin`, brak dostępu do CPU die telemetry (MSR 0x64F/0x6B1), a wszystkie kontrolki MSR pozostają nieaktywne. Włączenie switcha aktywuje pełną funkcjonalność TUNING z live MSR telemetry i FIVR/MSR controls; wyłączenie przywraca tryb driverless bez ładowania modułu/drivera. Zapisane wartości MSR nie są revertowane przy wyłączonym switchu.
+- **TUNING — optional PawnIO switch (OFF by default) — a new toggle in the TUNING section allows the user to enable or disable the PawnIO module without having to install or uninstall the driver. The default state is OFF — neither PawnIOLib.dll nor IntelMSR.bin is loaded, there is no access to CPU die telemetry (MSR 0x64F/0x6B1), and all MSR controls remain inactive. Enabling the switch activates full TUNING functionality with live MSR telemetry and FIVR/MSR controls; disabling it restores driverless mode without loading the module/driver. Saved MSR values are not reverted when the switch is turned off.
 
 ## [4.0.4] - 2026-12-07
 
