@@ -1,0 +1,38 @@
+<Application x:Class="AWR7Plus.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:AWR7Plus.ViewModels"
+             xmlns:views="clr-namespace:AWR7Plus.Views"
+             xmlns:conv="clr-namespace:AWR7Plus.Views"
+             ShutdownMode="OnExplicitShutdown">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Themes/Theme.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <conv:SensorValueConverter x:Key="SensorValue" />
+            <conv:StateTextConverter x:Key="StateText" />
+            <conv:InverseBoolConverter x:Key="InverseBool" />
+            <conv:DarkTextConverter x:Key="DarkText" />
+            <conv:BrightnessOpacityConverter x:Key="BrightnessOpacity" />
+            <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+
+            <!-- MODULE REGISTRY: one DataTemplate per tab. Add a new module here + in MainViewModel. -->
+            <DataTemplate DataType="{x:Type vm:LedViewModel}">
+                <views:LedView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:ThermalsViewModel}">
+                <views:ThermalsView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:TuningViewModel}">
+                <views:TuningView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:SensorsViewModel}">
+                <views:SensorsView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:MiscViewModel}">
+                <views:MiscView />
+            </DataTemplate>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

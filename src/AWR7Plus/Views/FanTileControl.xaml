@@ -1,0 +1,364 @@
+<UserControl x:Class="AWR7Plus.Views.FanTileControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:automation="clr-namespace:System.Windows.Automation;assembly=PresentationCore"
+             xmlns:controls="clr-namespace:AWR7Plus.Views.Controls"
+             xmlns:vm="clr-namespace:AWR7Plus.ViewModels"
+             MinWidth="320" VerticalAlignment="Stretch" SnapsToDevicePixels="True">
+    <UserControl.Resources>
+        <!-- Rounded dark container for the editable FIXED duty. The TextBox itself keeps its
+             automation name and keyboard/wheel handlers; only its visual chrome is templated. -->
+        <Style x:Key="FixedPwmInput" TargetType="{x:Type TextBox}">
+            <Setter Property="Width" Value="38" />
+            <Setter Property="MinWidth" Value="38" />
+            <Setter Property="Height" Value="24" />
+            <Setter Property="Padding" Value="2,2" />
+            <Setter Property="Background" Value="#131820" />
+            <Setter Property="BorderBrush" Value="#2D3646" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Foreground" Value="{StaticResource TextValue}" />
+            <Setter Property="FontFamily" Value="Consolas, 'Cascadia Mono', monospace" />
+            <Setter Property="FontSize" Value="10.5" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="TextAlignment" Value="Center" />
+            <Setter Property="CaretBrush" Value="{DynamicResource Accent}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type TextBox}">
+                        <Border x:Name="InputBorder" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="4" SnapsToDevicePixels="True">
+                            <ScrollViewer x:Name="PART_ContentHost" Focusable="False"
+                                          HorizontalScrollBarVisibility="Hidden"
+                                          VerticalScrollBarVisibility="Hidden"
+                                          Margin="{TemplateBinding Padding}"
+                                          VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsFocused" Value="True">
+                                <Setter TargetName="InputBorder" Property="BorderBrush"
+                                        Value="{DynamicResource Accent}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="InputBorder" Property="Opacity" Value="0.7" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+    <Border Background="{StaticResource CardSurface}" BorderThickness="1"
+            CornerRadius="6" Padding="11,10,11,12" Margin="3,0">
+        <Border.Style>
+            <Style TargetType="Border">
+                <Setter Property="BorderBrush" Value="{StaticResource BorderSoft}" />
+                <Style.Triggers>
+                    <!-- Understated dirty cue: the whole tile edge picks up the dim accent. -->
+                    <DataTrigger Binding="{Binding HasPendingChanges}" Value="True">
+                        <Setter Property="BorderBrush" Value="{DynamicResource AccentDim}" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+        </Border.Style>
+        <!-- Fixed rows stay readable; the curve takes whatever height the window provides. -->
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="34" />
+                <RowDefinition Height="40" />
+                <RowDefinition Height="*" MinHeight="164" />
+                <RowDefinition Height="20" />
+                <RowDefinition Height="24" />
+                <!-- One compact timing row: three manual numeric inputs side by side. -->
+                <RowDefinition Height="46" />
+                <RowDefinition Height="22" />
+            </Grid.RowDefinitions>
+
+            <!-- Header: fan animation and channel identity. The name is a click-to-edit label. -->
+            <Grid Grid.Row="0" Height="34">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <controls:FanSpinner Width="22" Height="22" Margin="0,0,6,0"
+                                     VerticalAlignment="Center"
+                                     Rpm="{Binding Rpm}" Accent="{DynamicResource Accent}" />
+                <Grid Grid.Column="1" Margin="0,0,8,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="20" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="{Binding FanHeaderText}" FontSize="10" FontWeight="Bold"
+                               Foreground="{StaticResource TextMain}" ToolTip="{Binding FanHeaderToolTip}"
+                               automation:AutomationProperties.HelpText="{Binding FanHeaderToolTip}" />
+                    <Grid Grid.Row="1" Margin="0,1,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="FanNameLabel" Text="{Binding Editor.CustomNameDisplay}"
+                                   FontSize="11" Foreground="{StaticResource TextValue}" Cursor="Hand"
+                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                                   ToolTip="Click to change this fan group name."
+                                   MouseLeftButtonUp="FanNameLabel_Click" />
+                        <TextBox x:Name="FanNameBox" Grid.Column="0" Height="19" Padding="4,0" FontSize="10"
+                                 TextAlignment="Left" VerticalContentAlignment="Center" Visibility="Collapsed"
+                                 automation:AutomationProperties.Name="Fan group name"
+                                 Text="{Binding Editor.CustomNameEdit, UpdateSourceTrigger=Explicit}"
+                                 ToolTip="{Binding Editor.CustomNameToolTip}"
+                                 KeyDown="FanName_KeyDown" />
+                        <Button x:Name="FanNameOk" Grid.Column="1" Content="OK" Style="{StaticResource TechButton}"
+                                Width="30" Height="19" Padding="2,0" FontSize="9" Margin="4,0,0,0"
+                                Visibility="Collapsed" Click="FanNameOk_Click"
+                                ToolTip="Save this fan group name."
+                                automation:AutomationProperties.Name="Apply fan group name" />
+                    </Grid>
+                </Grid>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top"
+                            HorizontalAlignment="Right">
+                    <!-- Replaces the former per-tile ACCEPT/DISCARD footer as the at-a-glance cue. -->
+                    <Border Background="{StaticResource BgDeep}" BorderBrush="{DynamicResource AccentDim}"
+                            BorderThickness="1" CornerRadius="3" Padding="5,2" Height="20"
+                            Margin="0,0,4,0" VerticalAlignment="Center"
+                            Visibility="{Binding HasPendingChanges, Converter={StaticResource BoolToVisibility}}"
+                            ToolTip="This fan channel has unaccepted changes. Use the global ACCEPT / DISCARD bar in the profile row."
+                            automation:AutomationProperties.Name="MODIFIED indicator">
+                        <TextBlock Text="MODIFIED" FontSize="8" FontWeight="Bold"
+                                   Foreground="{DynamicResource Accent}" VerticalAlignment="Center" />
+                    </Border>
+                    <Button x:Name="CopyButton" Content="COPY" Style="{StaticResource TechButton}"
+                            Width="48" Height="20" Padding="4,1" FontSize="9" VerticalAlignment="Center"
+                            Click="CopyButton_Click" ToolTip="Copy this channel's sensor, mode, curve and timing settings to another fan."
+                            automation:AutomationProperties.Name="COPY fan settings">
+                        <Button.ContextMenu>
+                            <ContextMenu x:Name="CopyMenu" Style="{StaticResource DarkContextMenu}"
+                                         ItemContainerStyle="{StaticResource DarkMenuItem}"
+                                         ItemsSource="{Binding Editor.CopyTargets}" DisplayMemberPath="Label" />
+                        </Button.ContextMenu>
+                    </Button>
+                </StackPanel>
+            </Grid>
+
+            <!-- ONE horizontal control line per tile: telemetry | SENS source | CURVE | FIXED + numeric duty.
+                 The removed separate mode row and the removed FIXED slider hand their height back to
+                 the XY curve editor below. FontSize 12 + NoWrap keeps "1850 RPM" / "100 %" unclipped. -->
+            <Grid Grid.Row="1" Height="40" Margin="0,2,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <!-- Slack between the telemetry/sensor block and the mode switch group. -->
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <StackPanel>
+                        <Path Style="{StaticResource TelemetryIcon}"
+                              Data="M5,1.2 A2,2 0 0 1 9,1.2 V8 A4,4 0 1 1 5,8 Z M7,4.2 V10.2"
+                              ToolTip="Live sensor temperature (°C)"
+                              automation:AutomationProperties.HelpText="Live sensor temperature (°C)" />
+                        <TextBlock Text="{Binding TemperatureText}" FontSize="12" FontWeight="Bold" Margin="0,1,0,0"
+                                   Foreground="{StaticResource TextValue}" TextWrapping="NoWrap" />
+                    </StackPanel>
+                    <StackPanel Margin="9,0,0,0">
+                        <Path Style="{StaticResource TelemetryIcon}"
+                              Data="M2,10 A5,5 0 0 1 11,10 M6.5,10 L9.2,5.2 M4.5,10 H9.5 M2.6,7 H3.8 M9.2,7 H10.4"
+                              ToolTip="Live fan speed (RPM)"
+                              automation:AutomationProperties.HelpText="Live fan speed (RPM)" />
+                        <TextBlock Text="{Binding RpmText}" FontSize="12" FontWeight="Bold" Margin="0,1,0,0"
+                                   Foreground="{StaticResource TextValue}" TextWrapping="NoWrap"
+                                   ToolTip="{Binding RpmToolTip}"
+                                   automation:AutomationProperties.HelpText="{Binding RpmToolTip}" />
+                    </StackPanel>
+                    <StackPanel Margin="9,0,0,0">
+                        <Path Style="{StaticResource TelemetryIcon}"
+                              Data="M1,9 H3.2 V4 H5.8 V9 H8.4 V4 H11 V9 H12.5"
+                              ToolTip="Current fan speed (%)"
+                              automation:AutomationProperties.HelpText="Current fan speed (%)" />
+                        <TextBlock Text="{Binding PwmText}" FontSize="12" FontWeight="Bold" Margin="0,1,0,0"
+                                   Foreground="{StaticResource TextValue}" TextWrapping="NoWrap" />
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="12,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="SENS" FontSize="9" Foreground="{StaticResource TextDim}"
+                               VerticalAlignment="Center" Margin="0,0,4,0" />
+                    <ComboBox ItemsSource="{Binding Editor.SensorOptions}"
+                              DisplayMemberPath="Label" SelectedValuePath="Id"
+                              SelectedValue="{Binding Editor.Sensor}" Width="106" MinWidth="96"
+                              Height="22" Padding="3,1" FontSize="9.5"
+                              VerticalAlignment="Center"
+                              ToolTip="{Binding Editor.SelectedSensorToolTip}"
+                              automation:AutomationProperties.Name="Sensor">
+                        <ComboBox.ItemContainerStyle>
+                            <Style TargetType="ComboBoxItem" BasedOn="{StaticResource DarkComboBoxItem}" />
+                        </ComboBox.ItemContainerStyle>
+                    </ComboBox>
+                </StackPanel>
+
+                <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                    <ToggleButton Content="CURVE" Style="{StaticResource TechToggle}" MinWidth="52"
+                                  Height="24" Padding="7,0" FontSize="9.5" HorizontalAlignment="Left"
+                                  VerticalContentAlignment="Center" IsChecked="{Binding Editor.CustomMode, Mode=OneWay}"
+                                  Command="{Binding Editor.SetFixedCommand}" CommandParameter="False"
+                                  ToolTip="Switch this fan group back to the editable temperature curve." />
+                    <ToggleButton Content="FIXED" Style="{StaticResource TechToggle}" MinWidth="48"
+                                  Height="24" Padding="7,0" FontSize="9.5" Margin="6,0,0,0"
+                                  VerticalContentAlignment="Center" IsChecked="{Binding Editor.FixedMode, Mode=OneWay}"
+                                  Command="{Binding Editor.SetFixedCommand}" CommandParameter="True"
+                                  ToolTip="Hold this fan at a constant speed." />
+                    <!-- The FIXED slider is gone: the numeric box (Enter / wheel / LostFocus) is the
+                         only manual duty input and it never fights the curve editor for height.
+                         PropertyChanged keeps the pending typed value in FixedPwmEdit even while
+                         the box still has focus, so ACCEPT can commit it without losing it. -->
+                    <TextBox x:Name="FixedPwmBox" Style="{StaticResource FixedPwmInput}" Margin="6,0,0,0"
+                             IsEnabled="{Binding Editor.CustomMode, Converter={StaticResource InverseBool}}"
+                             automation:AutomationProperties.Name="Fixed PWM value"
+                             Text="{Binding Editor.FixedPwmEdit, UpdateSourceTrigger=PropertyChanged}"
+                             ToolTip="Type a fan speed from 0 to 100 and press Enter; the mouse wheel steps by 1 percent."
+                             KeyDown="FixedPwmBox_KeyDown" PreviewMouseWheel="FixedPwmBox_PreviewMouseWheel"
+                             LostFocus="FixedPwmBox_LostFocus" />
+                    <TextBlock Text="%" FontSize="10.5" FontWeight="Bold" Margin="4,0,0,0"
+                               Foreground="{StaticResource TextDim}" VerticalAlignment="Center"
+                               IsHitTestVisible="False" />
+                </StackPanel>
+            </Grid>
+
+            <!-- Full interactive curve: X = temperature, Y = PWM, max 20 points. Click a point to edit it. -->
+            <Border Grid.Row="2" Margin="0,2,0,0" Background="{StaticResource TileSurface}"
+                    BorderBrush="{StaticResource BorderSoft}" BorderThickness="1" CornerRadius="4"
+                    Padding="3">
+                <!-- Axis units are rendered inside CurveEditor's margin; no header row is needed. -->
+                <controls:CurveEditor x:Name="Graph" Points="{Binding Editor.Points}"
+                                      Accent="{DynamicResource Accent}"
+                                      LiveTemperatureC="{Binding Editor.LiveTemperatureC}"
+                                      LivePwm="{Binding Pwm}" LiveRpm="{Binding Rpm}" MaxPoints="20"
+                                      IsEnabled="{Binding Editor.CustomMode}" Cursor="Cross"
+                                      automation:AutomationProperties.Name="Curve editor" />
+            </Border>
+
+            <Grid Grid.Row="3" Height="18" Margin="0,2,0,0">
+                <TextBlock Text="{Binding Editor.CurveInfo}" FontSize="10"
+                           Foreground="{StaticResource TextValue}" TextTrimming="CharacterEllipsis"
+                           VerticalAlignment="Center" ToolTip="{Binding Editor.CurveInfoToolTip}"
+                           automation:AutomationProperties.Name="{Binding Editor.CurveInfo}" />
+            </Grid>
+
+            <!-- Three-point baselines sit inline with RESET CURVE; manual dragging stays untouched. -->
+            <Grid Grid.Row="4" Height="24" Margin="0,0,0,0">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Left">
+                    <Button Content="SILENT" Style="{StaticResource TechButton}" Width="48" Height="20"
+                            Padding="3,2" FontSize="9" Margin="0,0,4,0"
+                            Command="{Binding Editor.ApplyCurvePresetCommand}" CommandParameter="Silent"
+                            ToolTip="Apply a quiet 3-point curve (20 / 45 / 100%)."
+                            automation:AutomationProperties.Name="SILENT" />
+                    <Button Content="BALANCED" Style="{StaticResource TechButton}" Width="64" Height="20"
+                            Padding="3,2" FontSize="9" Margin="0,0,4,0"
+                            Command="{Binding Editor.ApplyCurvePresetCommand}" CommandParameter="Balanced"
+                            ToolTip="Apply the balanced 3-point curve (30 / 55 / 100%)."
+                            automation:AutomationProperties.Name="BALANCED" />
+                    <Button Content="FULL" Style="{StaticResource TechButton}" Width="44" Height="20"
+                            Padding="3,2" FontSize="9" Margin="0,0,4,0"
+                            Command="{Binding Editor.ApplyCurvePresetCommand}" CommandParameter="Full"
+                            ToolTip="Apply a high-airflow 3-point curve (60 / 90 / 100%)."
+                            automation:AutomationProperties.Name="FULL" />
+                    <Button Content="RESET CURVE" Style="{StaticResource TechButton}" MinWidth="104" Height="20"
+                            Padding="6,2" FontSize="9"
+                            Command="{Binding Editor.ResetCommand}"
+                            ToolTip="Restore this fan's default temperature curve."
+                            automation:AutomationProperties.Name="RESET CURVE" />
+                </StackPanel>
+            </Grid>
+
+            <!-- Hysteresis, smoothing and fall rate: three equal manual numeric inputs.
+                 Enter commits, Escape reverts, the wheel steps the value and LostFocus formats it. -->
+            <Grid Grid.Row="5" Height="46" Margin="1,7,1,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1*" />
+                    <ColumnDefinition Width="8" />
+                    <ColumnDefinition Width="1*" />
+                    <ColumnDefinition Width="8" />
+                    <ColumnDefinition Width="1*" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" VerticalAlignment="Top">
+                    <TextBlock Text="HYSTERESIS" FontSize="9" Foreground="{StaticResource TextDim}"
+                               TextWrapping="NoWrap"
+                               ToolTip="{x:Static vm:FanEditorViewModel.HysteresisToolTip}"
+                               automation:AutomationProperties.HelpText="{x:Static vm:FanEditorViewModel.HysteresisToolTip}" />
+                    <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
+                        <TextBox x:Name="HysteresisBox" Style="{StaticResource FixedPwmInput}" Width="42"
+                                 automation:AutomationProperties.Name="Hysteresis value"
+                                 Text="{Binding Editor.HysteresisEdit, UpdateSourceTrigger=PropertyChanged}"
+                                 ToolTip="{x:Static vm:FanEditorViewModel.HysteresisToolTip}"
+                                 KeyDown="HysteresisBox_KeyDown"
+                                 PreviewMouseWheel="HysteresisBox_PreviewMouseWheel"
+                                 LostFocus="HysteresisBox_LostFocus" />
+                        <TextBlock Text="°C" FontSize="9.5" Margin="3,0,0,0"
+                                   Foreground="{StaticResource TextDim}" VerticalAlignment="Center"
+                                   IsHitTestVisible="False" />
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel Grid.Column="2" VerticalAlignment="Top">
+                    <TextBlock Text="SMOOTHING" FontSize="9" Foreground="{StaticResource TextDim}"
+                               TextWrapping="NoWrap"
+                               ToolTip="{x:Static vm:FanEditorViewModel.SmoothingToolTip}"
+                               automation:AutomationProperties.HelpText="{x:Static vm:FanEditorViewModel.SmoothingToolTip}" />
+                    <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
+                        <TextBox x:Name="SmoothingBox" Style="{StaticResource FixedPwmInput}" Width="42"
+                                 automation:AutomationProperties.Name="Smoothing value"
+                                 Text="{Binding Editor.SmoothingEdit, UpdateSourceTrigger=PropertyChanged}"
+                                 ToolTip="{x:Static vm:FanEditorViewModel.SmoothingToolTip}"
+                                 KeyDown="SmoothingBox_KeyDown"
+                                 PreviewMouseWheel="SmoothingBox_PreviewMouseWheel"
+                                 LostFocus="SmoothingBox_LostFocus" />
+                        <TextBlock Text="%/s" FontSize="9.5" Margin="3,0,0,0"
+                                   Foreground="{StaticResource TextDim}" VerticalAlignment="Center"
+                                   IsHitTestVisible="False" />
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel Grid.Column="4" VerticalAlignment="Top">
+                    <TextBlock Text="FALL RATE" FontSize="9" Foreground="{StaticResource TextDim}"
+                               TextWrapping="NoWrap"
+                               ToolTip="{x:Static vm:FanEditorViewModel.FallRateToolTip}"
+                               automation:AutomationProperties.HelpText="{x:Static vm:FanEditorViewModel.FallRateToolTip}" />
+                    <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
+                        <TextBox x:Name="FallRateBox" Style="{StaticResource FixedPwmInput}" Width="42"
+                                 automation:AutomationProperties.Name="Fall rate value"
+                                 Text="{Binding Editor.StepDownEdit, UpdateSourceTrigger=PropertyChanged}"
+                                 ToolTip="{x:Static vm:FanEditorViewModel.FallRateToolTip}"
+                                 KeyDown="FallRateBox_KeyDown"
+                                 PreviewMouseWheel="FallRateBox_PreviewMouseWheel"
+                                 LostFocus="FallRateBox_LostFocus" />
+                        <TextBlock Text="%/s" FontSize="9.5" Margin="3,0,0,0"
+                                   Foreground="{StaticResource TextDim}" VerticalAlignment="Center"
+                                   IsHitTestVisible="False" />
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+
+            <Grid Grid.Row="6" Height="22" Margin="0,0,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <CheckBox Content="ZERO RPM" Style="{StaticResource TechCheckBox}"
+                          IsChecked="{Binding Editor.ZeroRpmEnabled, Mode=TwoWay}"
+                          IsEnabled="{Binding Editor.CustomMode}"
+                          ToolTip="{x:Static vm:FanEditorViewModel.ZeroRpmToolTip}"
+                          automation:AutomationProperties.Name="ZERO RPM" />
+                <CheckBox Grid.Column="1" Content="RPM FILTER" Style="{StaticResource TechCheckBox}"
+                          HorizontalAlignment="Right"
+                          IsChecked="{Binding Editor.RpmFilterEnabled, Mode=TwoWay}"
+                          ToolTip="{x:Static vm:FanEditorViewModel.RpmFilterToolTip}"
+                          automation:AutomationProperties.Name="RPM FILTER" />
+            </Grid>
+        </Grid>
+    </Border>
+</UserControl>

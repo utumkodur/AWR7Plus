@@ -1,0 +1,37 @@
+{
+    "major":  4,
+    "minor":  0,
+    "patch":  5,
+    "level":  "patch",
+    "updated":  "2026-12-08 23:44",
+    "majorChanges":  [
+                         "4.0.0 - optional TUNING (PawnIO/IntelMSR) module (FIVR voltage, turbo/ring ratios, PL1/PL2/Tau, IccMax, EPP, AVX2, BD PROCHOT) behind a driver-agnostic IMsrTransport; CPU Core package-die DTS telemetry for fan curves, MAX/All, TEMP ALERT, tray and SENSORS (2026-12-05 02:59)"
+                     ],
+    "minorChanges":  [
+                         "3.1 - versioning system, header contrast, guarded tab switching, cyan factory LED profile, faster SENSORS refresh, BIOS AUTO button and reversible pump card",
+                         "3.2.0 - AWR7+ rebranding, MIT/open-source cleanup, tab guard and profile/SENSORS fixes (2026-11-27 18:24)",
+                         "3.3.0 - CimSession migration, deterministic CIM disposal, sleep/resume recovery and ultra-low tray polling overhead (2026-11-28 15:08)",
+                         "3.4.0 - Smooth BOOST ramp, MAX/drive sensors, zero-RPM kickstart, hub RPM filter, thermal LED alert, live curve/copy/per-tile accept and Tech-Alien-Cyber UI (2026-11-29 01:44)",
+                         "3.5.0 - LED zone power/status layout, recent custom colors and gamma toggle; invariant sensor formatting and per-row tooltips; MISC subsystem COPY and auto-scroll console (2026-11-29 02:56)",
+                         "3.6.0 - TEMP ALERT + emergency BOOST, profile fan names, global ACCEPT/DISCARD, window/UI polish and dynamic autostart (2026-11-29 21:44)",
+                         "3.7.0 - Dynamic Thermal Luminance with config.json tuning, JSON profile export/import, tray telemetry tooltip and Phase 1 reliability fixes (2026-11-30 03:16)",
+                         "3.8.0 - native 1080p/1440p/4K edge-to-edge scaling, real GPU Core telemetry (driverless NVML/NVAPI/ADL), one-line THERMALS tiles with instant FIXED mode, 127-char Win32 tray tooltip, honest MB sensor naming and plain-English tooltips (2026-12-01 00:21)",
+                         "3.9.0 - CPU: Smart Zone (PRO) virtual sensor with Lead-Lag envelope, Prime95-tuned presets and TEMP ALERT physical fallback; driverless effective CPU clock through in-box PDH (Speed Shift/Turbo aware); THERMALS render diet with 18 FPS compositor animations and frozen curve resources (2026-12-01 13:49)",
+                         "3.10.0 - read-only safety lock for non-Aurora-R7 hosts (all hardware writes suppressed at the WMI layer, LEDS/THERMALS tabs and tray write actions disabled, MISC safety banner), self-contained diagnostic .zip export (explicit DSDT.aml, unique SSDTs from the ACPI registry cache, root\\WMI/SMBIOS/PnP inventory, PrimaryOwnerName/UserName redaction, MSDM/SLIC excluded), air-cooled PUMP_FAN guard (pump-failure alert only after a real ON-\u003eOFF transition, re-armed on resume) and compatibility groundwork for R5/R6/R8/R9-R12 (2026-12-02 18:45)",
+                         "3.11.0 - 3-column manual fan timing inputs, inline single-row CPU SMART CUSTOM fields in a fixed-height THERMALS header, active LED/THERMAL profile status-bar indicators and dispatcher-safe visibility animations (2026-12-03 18:23)",
+                         "3.12.0 - CPU: Smart Zone performance \u0026 thermal model optimization (2026-12-04 23:47)"
+                     ],
+    "patchChanges":  [
+                         "3.9.3 - tray/background polling fixes: storage temperatures refresh on the engine cycle (tray and non-SENSORS tabs), PollingUpdated reacts to GPU-core/unassigned-thermistor/drive changes, interval-derived MaxDeltaSeconds (slow polls integrate fully, post-resume jumps stay bounded), CPU: Smart Zone primed by tray profile switches, RPM filter reset on tray return, taskbar-restore SENSORS/MISC refresh; local project_base/ removed (2026-12-02 14:56)",
+                         "3.9.4 - plain-English HYSTERESIS / SMOOTHING / FALL RATE label tooltips on full 88x28 hover targets with accessibility HelpText (2026-12-02 15:39)",
+                         "3.10.1 - Restore BIOS Auto immediately on Windows SessionEnding without blocking dialog; fix GitHub issue template link (2026-12-02 20:46)",
+                         "3.10.2 - MISC diagnostics: remove duplicate Topology/BIOS lines, add detected-host metadata and R7 reference markers on unsupported hardware, skip redundant fan WMI reads during export (2026-12-03 01:02)",
+                         "3.10.3 - Detect Windows 11 accurately when OS build \u003e= 22000 (2026-12-03 12:55)",
+                         "3.11.1 - audit-driven performance round: NVAPI/WMI/UI allocation diet, single StateChanged event for batched LED color changes, fully asynchronous autostart, CTS disposal plus exit resource cleanup, FanTile/Zone view-model extraction (2026-12-03 20:44)",
+                         "3.11.2 - storage IOCTL off the shared lock with zero steady-state allocations, coalescing background SettingsFileWriter for config.json with exit flush, ProfileStore retries without Thread.Sleep (2026-12-03 21:03)",
+                         "4.0.1 - TUNING fixes (Tau encoding, AVX2 mailbox commands, MaxRatio, IccMax default, IntelMSR allow-list handling), event detaching on exit (K-25), non-blocking fan mode switching (K-22) and fan-mode writes under the mode gate (K-22b) (2026-12-05 19:25)",
+                         "4.0.2 - AVX2 offset OC Mailbox bit-packing/RMW fix ([9:5], 0-31) confirmed on i7-8700K; add CPU Core Max/TjMax Distance/Uncore Power/MSR effective clock SENSORS rows and CPU Core Max THERMALS/TEMP ALERT source (2026-12-07 02:08)",
+                         "4.0.3 - TCC Activation Offset (0x1A2 RMW [27:24]) and sticky throttle-limit log badges with CLEAR/software-baseline fallback (0x64F/0x6B1) (2026-12-07 14:11)",
+                         "4.0.5 - TUNING: opt-in PawnIO master switch (default OFF), no driver/module load while OFF, presence/overlay fix, tests and docs (2026-12-08 23:44)"
+                     ]
+}

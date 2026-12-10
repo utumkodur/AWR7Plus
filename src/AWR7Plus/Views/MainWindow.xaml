@@ -1,0 +1,115 @@
+<Window x:Class="AWR7Plus.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:AWR7Plus.Views.Controls"
+        xmlns:automation="clr-namespace:System.Windows.Automation;assembly=PresentationCore"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        Title="AWR7+" Width="1860" Height="1120" MinWidth="1280" MinHeight="760"
+        WindowStartupLocation="CenterScreen"
+        WindowStyle="None" ResizeMode="CanResize" Background="{StaticResource BgDeep}"
+        BorderBrush="{DynamicResource AccentDim}" BorderThickness="1"
+        UseLayoutRounding="True" SnapsToDevicePixels="True">
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="0" ResizeBorderThickness="6" CornerRadius="0"
+                            UseAeroCaptionButtons="False" GlassFrameThickness="0" />
+    </shell:WindowChrome.WindowChrome>
+
+    <!-- Edge-to-edge shell: the LayoutTransform scales the whole 1460x850 logical baseline to
+         the window's client size, so there are no black pillars and no giant empty cards. -->
+    <Grid HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+          UseLayoutRounding="True" TextOptions.TextFormattingMode="Ideal">
+        <Grid.LayoutTransform>
+            <ScaleTransform x:Name="RootScale" ScaleX="1" ScaleY="1" />
+        </Grid.LayoutTransform>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="42" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- HEAD: one line - original logo + tool name in the same colour, window controls at the right -->
+        <Border Grid.Row="0" Background="{StaticResource BgPanel}" BorderBrush="{StaticResource BorderSoft}"
+                BorderThickness="0,0,0,1" MouseLeftButtonDown="Header_MouseLeftButtonDown">
+            <Grid Margin="10,0">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <controls:PowerCoreMark Width="26" Height="26" MarkBrush="{Binding HeadBrush}" />
+                    <TextBlock Text="AWR7+" Foreground="{Binding HeadBrush}" FontSize="17" FontWeight="Bold"
+                               Margin="8,0,0,0" VerticalAlignment="Center" />
+                    <TextBlock Text="by utumkodur" Foreground="{Binding HeadBrush}"
+                               FontSize="12" FontWeight="Bold" Margin="10,2,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <TextBlock Text="START:" FontSize="9" Foreground="{StaticResource TextDim}"
+                               VerticalAlignment="Center" Margin="0,0,4,0" />
+                    <ComboBox Width="92" Height="20" FontSize="9" Padding="4,0"
+                              ItemsSource="{Binding StartupTabs}" SelectedItem="{Binding StartupTab}"
+                              ToolTip="Tab loaded automatically at startup. Saved immediately." />
+                    <Button Content="—" Width="30" Height="24" Style="{StaticResource TechButton}" Padding="0"
+                            Margin="8,0,0,0"
+                            Foreground="{Binding HeadBrush}" BorderBrush="{DynamicResource AccentDim}"
+                            FontSize="13" ToolTip="Minimize to tray"
+                            Command="{Binding MinimizeToTrayCommand}" />
+                    <Button x:Name="MaximizeButton" Content="□" Width="30" Height="24"
+                            Style="{StaticResource TechButton}" Padding="0" FontSize="11" Margin="5,0,0,0"
+                            Foreground="{Binding HeadBrush}" BorderBrush="{DynamicResource AccentDim}"
+                            ToolTip="Maximize / restore window" Click="MaximizeButton_Click" />
+                    <Button Content="X" Width="30" Height="24" Style="{StaticResource TechButton}" Padding="0"
+                            Foreground="{Binding HeadBrush}" BorderBrush="{DynamicResource AccentDim}"
+                            FontSize="10" Margin="5,0,0,0" ToolTip="Exit AWR7+ and restore motherboard fan control"
+                            Command="{Binding CloseCommand}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Read-only safety lock banner: only visible on unsupported (non-R7) hardware. -->
+        <Border Grid.Row="1" Background="#3A2B14" BorderBrush="{DynamicResource AccentDim}"
+                BorderThickness="0,0,0,1" Padding="12,6"
+                Visibility="{Binding IsWriteLocked, Converter={StaticResource BoolToVisibility}}">
+            <TextBlock Text="Unsupported hardware detected — write controls locked for safety. Use EXPORT DIAGNOSTICS on MISC to collect hardware data for future model support."
+                       Foreground="{StaticResource TextMain}" FontSize="11" TextWrapping="Wrap"
+                       automation:AutomationProperties.Name="Unsupported hardware detected — write controls locked for safety. Use EXPORT DIAGNOSTICS on MISC to collect hardware data for future model support." />
+        </Border>
+
+        <!-- MAIN GUI: horizontal module tabs. Modules are registered in App.xaml + MainViewModel. -->
+        <TabControl Grid.Row="2" ItemsSource="{Binding Modules}" SelectedItem="{Binding SelectedModule}"
+                    Padding="0" BorderThickness="0" Background="{StaticResource BgDeep}"
+                    SelectionChanged="Tabs_SelectionChanged">
+            <TabControl.ItemContainerStyle>
+                <Style TargetType="TabItem" BasedOn="{StaticResource TechTabItem}">
+                    <Setter Property="Header" Value="{Binding Title}" />
+                    <Setter Property="ToolTip" Value="{Binding Tagline}" />
+                    <!-- LEDS / THERMALS expose IsWriteLocked; SENSORS / MISC fall back to enabled. -->
+                    <Setter Property="IsEnabled" Value="{Binding IsWriteLocked, Converter={StaticResource InverseBool}, FallbackValue=True}" />
+                </Style>
+            </TabControl.ItemContainerStyle>
+        </TabControl>
+
+        <!-- STATUS BAR -->
+        <Border Grid.Row="3" Background="{StaticResource BgPanel}" BorderBrush="{StaticResource BorderSoft}"
+                BorderThickness="0,1,0,0" Padding="10,5">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                    <WrapPanel Orientation="Horizontal">
+                        <TextBlock Text="{Binding VersionStatus}" FontSize="9.5" Foreground="{StaticResource TextMain}" />
+                        <TextBlock Text="{Binding AuthorStatus}" FontSize="9.5" Foreground="{StaticResource TextDim}"
+                                   Margin="14,0,0,0" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding ProfileStatus}" FontSize="9.5" Foreground="{StaticResource TextDim}"
+                                   Margin="14,0,0,0" TextTrimming="CharacterEllipsis"
+                                   ToolTip="Active LED and THERMAL profiles."
+                                   automation:AutomationProperties.Name="Active profiles" />
+                    </WrapPanel>
+                </StackPanel>
+                <Button Grid.Column="1" Content="INFO" Style="{StaticResource TechButton}"
+                        Height="24" Padding="12,2" Margin="14,0,0,0" FontSize="9.5"
+                        HorizontalAlignment="Right" VerticalAlignment="Center"
+                        Click="Info_Click" ToolTip="Show version, author and license information."
+                        automation:AutomationProperties.Name="INFO" />
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

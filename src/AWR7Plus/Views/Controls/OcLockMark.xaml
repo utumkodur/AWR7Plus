@@ -1,0 +1,61 @@
+<UserControl x:Class="AWR7Plus.Views.Controls.OcLockMark"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Name="Root"
+             SnapsToDevicePixels="True">
+    <UserControl.Resources>
+        <!-- Inactive glyphs use the ordinary button text colour; OC lock lights them in the theme. -->
+        <Style x:Key="AccentEllipse" TargetType="Ellipse">
+            <Setter Property="Stroke" Value="{StaticResource TextDim}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsActive, ElementName=Root}" Value="True">
+                    <Setter Property="Stroke" Value="{DynamicResource Accent}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="AccentPathFill" TargetType="Path">
+            <Setter Property="Fill" Value="{StaticResource TextDim}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsActive, ElementName=Root}" Value="True">
+                    <Setter Property="Fill" Value="{DynamicResource Accent}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="AccentPathStroke" TargetType="Path">
+            <Setter Property="Stroke" Value="{StaticResource TextDim}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsActive, ElementName=Root}" Value="True">
+                    <Setter Property="Stroke" Value="{DynamicResource Accent}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="LockBody" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource TextDim}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsActive, ElementName=Root}" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource Accent}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+    <!-- Padlock icon only: open/neutral when unlocked (dim), closed/accented when locked. -->
+    <Grid Width="14" Height="18" Margin="3,0,0,0">
+        <Path StrokeThickness="1.6" Fill="Transparent">
+            <Path.Style>
+                <Style TargetType="Path" BasedOn="{StaticResource AccentPathStroke}">
+                    <Setter Property="Data" Value="M 4.5 9 L 4.5 6 A 3.5 3.5 0 0 1 11.5 6 L 11.5 9" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsActive, ElementName=Root}" Value="False">
+                            <Setter Property="Data" Value="M 2.5 8 L 2.5 5 A 3.5 3.5 0 0 1 9.5 5 L 9.5 6.5" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Path.Style>
+        </Path>
+        <Border Width="12" Height="9" CornerRadius="2" VerticalAlignment="Bottom"
+                HorizontalAlignment="Center" Style="{StaticResource LockBody}" />
+        <Ellipse Width="2.5" Height="2.5" Fill="#0B1117" VerticalAlignment="Bottom"
+                 HorizontalAlignment="Center" Margin="0,0,0,3" />
+    </Grid>
+</UserControl>

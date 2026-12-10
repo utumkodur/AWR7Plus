@@ -1,0 +1,258 @@
+<UserControl x:Class="AWR7Plus.Views.SensorsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                          xmlns:automation="clr-namespace:System.Windows.Automation;assembly=PresentationCore"
+             SnapsToDevicePixels="True">
+    <UserControl.Resources>
+        <!-- Replace the Aero GridViewColumnHeader template entirely: its IsMouseOver / IsPressed
+             triggers force a light-grey system brush on every column. This template has no
+             such triggers, so all five headers stay dark slate even while hovered or clicked. -->
+        <Style TargetType="{x:Type GridViewColumnHeader}">
+            <Setter Property="Background" Value="#131820" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentDim}" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+            <Setter Property="Foreground" Value="{StaticResource TextValue}" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Padding" Value="4,0,4,0" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type GridViewColumnHeader}">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                Padding="8,6" SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                              Margin="{TemplateBinding Padding}"
+                                              RecognizesAccessKey="True"
+                                              SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="NumericColumnHeader" TargetType="{x:Type GridViewColumnHeader}"
+               BasedOn="{StaticResource {x:Type GridViewColumnHeader}}">
+            <Setter Property="HorizontalContentAlignment" Value="Right" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
+    </UserControl.Resources>
+    <Grid Margin="14,10,14,12">
+        <!-- Tagline row removed; all reclaimed height belongs to SensorList below. -->
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Background="{StaticResource BgPanel}" BorderBrush="{StaticResource BorderSoft}"
+                BorderThickness="1" CornerRadius="4" Padding="8" Margin="0,0,0,8">
+            <Grid>
+                <StackPanel Orientation="Horizontal">
+                    <Button Content="REFRESH NOW" Style="{StaticResource TechButton}" Margin="0,0,6,0"
+                            Command="{Binding RefreshCommand}"
+                            ToolTip="Immediately update all sensor readings." />
+                    <Button Content="RESET STATS" Style="{StaticResource TechButton}" Margin="0,0,6,0"
+                            Command="{Binding ResetStatsCommand}"
+                            ToolTip="Clear recorded MIN, MAX, and AVERAGE session statistics." />
+                    <Button Content="{Binding FreezeButtonText}" Style="{StaticResource TechButton}" Margin="0,0,6,0"
+                            Command="{Binding ToggleFreezeCommand}"
+                            ToolTip="Pause or resume live sensor polling and table updates." />
+                    <Button Content="WRITE REPORT (.TXT)" Style="{StaticResource TechButton}"
+                            Command="{Binding ReportCommand}"
+                            ToolTip="Export the current readings to a text report." />
+                </StackPanel>
+                <TextBlock Text="{Binding LastRefreshText}" Foreground="{StaticResource TextValue}" FontSize="10"
+                           HorizontalAlignment="Right" VerticalAlignment="Center" />
+            </Grid>
+        </Border>
+
+        <ListView x:Name="SensorList" Grid.Row="1" ItemsSource="{Binding GroupedRows}"
+                  AlternationCount="2"
+                  Background="#0B0E13" BorderBrush="{StaticResource BorderSoft}" BorderThickness="1">
+            <ListView.View>
+                <GridView>
+                    <GridViewColumn x:Name="SensorColumn" Header="SENSOR">
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock TextTrimming="CharacterEllipsis" ToolTip="{Binding HoverText}"
+                                           Foreground="{StaticResource TextValue}">
+                                    <Run Text="{Binding DisplayName, Mode=OneWay}" />
+                                    <Run Text="{Binding DefaultNameSuffix, Mode=OneWay}" FontSize="9"
+                                         Foreground="{StaticResource TextDim}" />
+                                </TextBlock>
+                            </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                    <GridViewColumn x:Name="CurrentColumn" Header="CURRENT"
+                                    HeaderContainerStyle="{StaticResource NumericColumnHeader}">
+                        <GridViewColumn.HeaderTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}" HorizontalAlignment="Right" TextAlignment="Right"
+                                           TextWrapping="NoWrap" Padding="0,0,4,0" />
+                            </DataTemplate>
+                        </GridViewColumn.HeaderTemplate>
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding CurrentText}" HorizontalAlignment="Stretch"
+                                           TextAlignment="Right" TextWrapping="NoWrap" Padding="0,0,12,0"
+                                           Foreground="{StaticResource TextValue}" FontWeight="Bold" />
+                            </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                    <GridViewColumn x:Name="MinColumn" Header="MIN"
+                                    HeaderContainerStyle="{StaticResource NumericColumnHeader}">
+                        <GridViewColumn.HeaderTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}" HorizontalAlignment="Right" TextAlignment="Right"
+                                           TextWrapping="NoWrap" Padding="0,0,4,0" />
+                            </DataTemplate>
+                        </GridViewColumn.HeaderTemplate>
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding MinText}" HorizontalAlignment="Stretch"
+                                           TextAlignment="Right" TextWrapping="NoWrap" Padding="0,0,12,0" Foreground="{StaticResource TextValue}" />
+                            </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                    <GridViewColumn x:Name="MaxColumn" Header="MAX"
+                                    HeaderContainerStyle="{StaticResource NumericColumnHeader}">
+                        <GridViewColumn.HeaderTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}" HorizontalAlignment="Right" TextAlignment="Right"
+                                           TextWrapping="NoWrap" Padding="0,0,4,0" />
+                            </DataTemplate>
+                        </GridViewColumn.HeaderTemplate>
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding MaxText}" HorizontalAlignment="Stretch"
+                                           TextAlignment="Right" TextWrapping="NoWrap" Padding="0,0,12,0" Foreground="{StaticResource TextValue}" />
+                            </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                    <GridViewColumn x:Name="AverageColumn" Header="AVERAGE"
+                                    HeaderContainerStyle="{StaticResource NumericColumnHeader}">
+                        <GridViewColumn.HeaderTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}" HorizontalAlignment="Right" TextAlignment="Right"
+                                           TextWrapping="NoWrap" Padding="0,0,4,0" />
+                            </DataTemplate>
+                        </GridViewColumn.HeaderTemplate>
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding AverageText}" HorizontalAlignment="Stretch"
+                                           TextAlignment="Right" TextWrapping="NoWrap" Padding="0,0,12,0" Foreground="{StaticResource TextValue}" />
+                            </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                </GridView>
+            </ListView.View>
+
+            <!-- Two grouping levels: the accent main section and an indented subtle subcategory. -->
+            <ListView.GroupStyle>
+                <GroupStyle>
+                    <GroupStyle.ContainerStyle>
+                        <Style TargetType="{x:Type GroupItem}">
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="{x:Type GroupItem}">
+                                        <StackPanel>
+                                            <Border Background="#181E28" BorderBrush="{DynamicResource AccentDim}"
+                                                    BorderThickness="0,0,0,1" Padding="6,3">
+                                                <TextBlock Text="{Binding Name}" Foreground="{StaticResource TextValue}"
+                                                           FontSize="13" FontWeight="Bold">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="ToolTip" Value="{x:Null}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Name}" Value="COOLING / FANS">
+                                                                    <Setter Property="ToolTip"
+                                                                            Value="{Binding DataContext.FanGroupToolTip, RelativeSource={RelativeSource AncestorType={x:Type ListView}}}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding Name}" Value="COMPUTE &amp; MEMORY">
+                                                                    <Setter Property="ToolTip"
+                                                                            Value="Usage counters and system values. Their default names are immutable." />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </Border>
+                                            <ItemsPresenter />
+                                        </StackPanel>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </GroupStyle.ContainerStyle>
+                </GroupStyle>
+                <GroupStyle>
+                    <GroupStyle.ContainerStyle>
+                        <Style TargetType="{x:Type GroupItem}">
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="{x:Type GroupItem}">
+                                        <StackPanel>
+                                            <Border Background="#131820" Padding="18,2,6,2">
+                                                <TextBlock Text="{Binding Name}" Foreground="{StaticResource TextDim}"
+                                                           FontSize="10" FontWeight="SemiBold" TextWrapping="NoWrap" />
+                                            </Border>
+                                            <ItemsPresenter />
+                                        </StackPanel>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </GroupStyle.ContainerStyle>
+                </GroupStyle>
+            </ListView.GroupStyle>
+
+            <ListView.ItemContainerStyle>
+                <!-- Explicit template replaces the bright Aero mouse-over highlight with a dark one. -->
+                <Style TargetType="ListViewItem">
+                    <Setter Property="Foreground" Value="{StaticResource TextMain}" />
+                    <Setter Property="FontFamily" Value="Consolas, 'Cascadia Mono', monospace" />
+                    <Setter Property="FontSize" Value="11" />
+                    <Setter Property="Padding" Value="4,2" />
+                    <Setter Property="Background" Value="#0B0E13" />
+                    <Setter Property="BorderBrush" Value="Transparent" />
+                    <Setter Property="BorderThickness" Value="0,0,0,1" />
+                    <Setter Property="VerticalContentAlignment" Value="Center" />
+                    <!-- GridViewRowPresenter only honours a cell TextBlock's alignment when its
+                         cell content presenter is stretched. -->
+                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                    <Setter Property="ToolTip" Value="{Binding HoverText}" />
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="ListViewItem">
+                                <Border x:Name="ItemBorder" Background="{TemplateBinding Background}"
+                                        BorderBrush="{TemplateBinding BorderBrush}"
+                                        BorderThickness="{TemplateBinding BorderThickness}"
+                                        Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+                                    <GridViewRowPresenter VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                                          SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource AccentSoft}" />
+                                        <Setter TargetName="ItemBorder" Property="BorderBrush" Value="{DynamicResource AccentDim}" />
+                                    </Trigger>
+                                    <Trigger Property="IsSelected" Value="True">
+                                        <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource AccentSelection}" />
+                                        <Setter TargetName="ItemBorder" Property="BorderBrush" Value="{DynamicResource Accent}" />
+                                        <Setter Property="Foreground" Value="{StaticResource TextValue}" />
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                    <Style.Triggers>
+                        <Trigger Property="ItemsControl.AlternationIndex" Value="1">
+                            <Setter Property="Background" Value="#131820" />
+                        </Trigger>
+                    </Style.Triggers>
+                </Style>
+            </ListView.ItemContainerStyle>
+        </ListView>
+    </Grid>
+</UserControl>

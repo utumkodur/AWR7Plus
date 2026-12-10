@@ -1,0 +1,36 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{0E871AA5-58DE-48FE-A0D9-9352A313B098}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AWR7Plus", "src\AWR7Plus\AWR7Plus.csproj", "{10B17297-2B3D-496C-A585-9E002B404288}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{EE7989E6-7A9F-4451-AF6E-295C0061B12A}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AWR7Plus.Tests", "tests\AWR7Plus.Tests\AWR7Plus.Tests.csproj", "{F19A65DA-3FE3-47A1-BC6A-FFFDF6E25ED5}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{10B17297-2B3D-496C-A585-9E002B404288}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{10B17297-2B3D-496C-A585-9E002B404288}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{10B17297-2B3D-496C-A585-9E002B404288}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{10B17297-2B3D-496C-A585-9E002B404288}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F19A65DA-3FE3-47A1-BC6A-FFFDF6E25ED5}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F19A65DA-3FE3-47A1-BC6A-FFFDF6E25ED5}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F19A65DA-3FE3-47A1-BC6A-FFFDF6E25ED5}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F19A65DA-3FE3-47A1-BC6A-FFFDF6E25ED5}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{10B17297-2B3D-496C-A585-9E002B404288} = {0E871AA5-58DE-48FE-A0D9-9352A313B098}
+		{F19A65DA-3FE3-47A1-BC6A-FFFDF6E25ED5} = {EE7989E6-7A9F-4451-AF6E-295C0061B12A}
+	EndGlobalSection
+EndGlobal

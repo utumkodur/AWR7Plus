@@ -1,0 +1,33 @@
+<Window x:Class="AWR7Plus.Views.PendingChangesDialogWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="AWR7+ - unsaved changes" Width="480" Height="210"
+        WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        Background="{StaticResource BgDeep}" BorderBrush="{DynamicResource AccentDim}" BorderThickness="1">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Text="UNACCEPTED CHANGES" FontSize="16" FontWeight="Bold"
+                   Foreground="{StaticResource TextValue}"
+                   MouseLeftButtonDown="Title_MouseLeftButtonDown" />
+        <TextBlock x:Name="MessageText" Grid.Row="1" Margin="0,16,0,0" FontSize="12"
+                   TextWrapping="Wrap" Foreground="{StaticResource TextMain}" />
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Content="ACCEPT" Width="100" Height="34" Style="{StaticResource TechButton}"
+                    Margin="0,0,8,0" Click="Save_Click"
+                    ToolTip="Save the pending changes and continue switching tabs." />
+            <Button Content="DISCARD" Width="100" Height="34" Style="{StaticResource TechButton}"
+                    Margin="0,0,8,0" Click="Discard_Click"
+                    ToolTip="Throw away the pending changes and continue switching tabs." />
+            <Button Content="CANCEL" Width="100" Height="34" Style="{StaticResource TechButton}"
+                    Click="Cancel_Click"
+                    ToolTip="Stay on the current tab and keep the pending changes." />
+        </StackPanel>
+    </Grid>
+</Window>

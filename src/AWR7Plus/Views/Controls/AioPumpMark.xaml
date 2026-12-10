@@ -1,0 +1,106 @@
+<UserControl x:Class="AWR7Plus.Views.Controls.AioPumpMark"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Name="Root"
+             SnapsToDevicePixels="True">
+    <UserControl.Resources>
+        <!-- OFF stays neutral; ON inherits the live accent from the alienhead colour. -->
+        <Style x:Key="PumpRing" TargetType="Ellipse">
+            <Setter Property="Stroke" Value="{StaticResource BorderSoft}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsOn, ElementName=Root}" Value="True">
+                    <Setter Property="Stroke" Value="{DynamicResource Accent}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="PumpInnerRing" TargetType="Ellipse">
+            <Setter Property="Stroke" Value="{StaticResource TextDim}" />
+            <Setter Property="Opacity" Value="0.55" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsOn, ElementName=Root}" Value="True">
+                    <Setter Property="Stroke" Value="{DynamicResource Accent}" />
+                    <Setter Property="Opacity" Value="0.85" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="PumpCenter" TargetType="Ellipse">
+            <Setter Property="Fill" Value="{StaticResource TextDim}" />
+            <Setter Property="Opacity" Value="0.75" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsOn, ElementName=Root}" Value="True">
+                    <Setter Property="Fill" Value="{DynamicResource Accent}" />
+                    <Setter Property="Opacity" Value="1" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="PumpArc" TargetType="Path">
+            <Setter Property="Stroke" Value="{StaticResource BorderSoft}" />
+            <Setter Property="Opacity" Value="0.6" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsOn, ElementName=Root}" Value="True">
+                    <Setter Property="Stroke" Value="{DynamicResource Accent}" />
+                    <Setter Property="Opacity" Value="0.9" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="PumpRotor" TargetType="Path">
+            <Setter Property="Fill" Value="{StaticResource TextDim}" />
+            <Setter Property="Opacity" Value="0.75" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsOn, ElementName=Root}" Value="True">
+                    <Setter Property="Fill" Value="{DynamicResource Accent}" />
+                    <Setter Property="Opacity" Value="0.95" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+        <!-- Original generated vector: compact pump block with a slowly turning impeller. -->
+    <Viewbox Stretch="Uniform">
+        <Grid Width="48" Height="48">
+            <!-- Layered glow ring: three concentric strokes at falling opacity emulate the old
+                 BlurEffect halo without an offscreen shader pass. The child opacities are
+                 scaled so the breathing animation (0.12..0.32 on the layer) reaches the same
+                 visual peak as the removed blurred ring. -->
+            <Grid x:Name="GlowRing" Width="48" Height="48" Opacity="0"
+                  HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Ellipse Width="48" Height="48" Stroke="{DynamicResource Accent}"
+                         StrokeThickness="2" Opacity="0.25" />
+                <Ellipse Width="46" Height="46" Stroke="{DynamicResource Accent}"
+                         StrokeThickness="3" Opacity="0.55" />
+                <Ellipse Width="44" Height="44" Stroke="{DynamicResource Accent}"
+                         StrokeThickness="4" Opacity="1" />
+            </Grid>
+            <Ellipse Width="44" Height="44" StrokeThickness="2" Fill="#0B1117"
+                     Style="{StaticResource PumpRing}" HorizontalAlignment="Center"
+                     VerticalAlignment="Center" />
+            <Ellipse Width="35" Height="35" StrokeThickness="1" Fill="Transparent"
+                     Style="{StaticResource PumpInnerRing}" HorizontalAlignment="Center"
+                     VerticalAlignment="Center" />
+            <Path Data="M 11 24 A 13 13 0 0 1 24 11" StrokeThickness="1.5" StrokeDashArray="3 3"
+                  Fill="Transparent" Style="{StaticResource PumpArc}" />
+            <Path Data="M 37 24 A 13 13 0 0 1 24 37" StrokeThickness="1.5" StrokeDashArray="3 3"
+                  Fill="Transparent" Style="{StaticResource PumpArc}" />
+
+            <Path Style="{StaticResource PumpRotor}">
+                <Path.Data>
+                    <GeometryGroup>
+                        <PathGeometry Figures="M24 19 C27 15 33 15 36 18 C34 22 29 23 24 22 Z" />
+                        <PathGeometry Figures="M29 24 C33 27 33 33 30 36 C26 34 25 29 26 24 Z" />
+                        <PathGeometry Figures="M24 29 C21 33 15 33 12 30 C14 26 19 25 24 26 Z" />
+                        <PathGeometry Figures="M19 24 C15 21 15 15 18 12 C22 14 23 19 22 24 Z" />
+                    </GeometryGroup>
+                </Path.Data>
+                <Path.RenderTransform>
+                    <RotateTransform x:Name="RotorTransform" CenterX="24" CenterY="24" />
+                </Path.RenderTransform>
+            </Path>
+
+            <Ellipse Width="9" Height="9" Fill="#0B1117" StrokeThickness="1.5"
+                     Style="{StaticResource PumpRing}" HorizontalAlignment="Center"
+                     VerticalAlignment="Center" />
+            <Ellipse Width="3" Height="3" Style="{StaticResource PumpCenter}"
+                     HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Grid>
+    </Viewbox>
+</UserControl>

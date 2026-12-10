@@ -1,0 +1,49 @@
+# Build output and local runtime data
+bin/
+obj/
+publish/
+.vs/
+config.json
+logs/
+profiles/
+
+# Optional PawnIO kernel driver / module binaries (never committed or bundled)
+modules/
+PawnIOLib.dll
+*.bin
+*.sys
+
+# ACPI/firmware dumps and private tables
+*.rw
+*.dat
+*.aml
+*.dsl
+*MSDM*
+MSDM*.txt
+acpi_dump*.txt
+**/acpi_dump*.txt
+
+# Editor / OS noise
+*.user
+*.suo
+*.userprefs
+*.sln.docstates
+*.tmp
+*.dmp
+*.pdb
+*.log
+Thumbs.db
+Desktop.ini
+
+# Private development notes; not part of the public release.
+RESUME.md
+
+# Local-only junk (never commit)
+nul
+scratchpad/
+
+# Performance profiler local output
+tools/diag_logs/
+
+# AUDIT FILES
+AUDIT_REPORT.md

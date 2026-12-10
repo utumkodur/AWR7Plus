@@ -1,0 +1,73 @@
+<Window x:Class="AWR7Plus.Views.InfoDialogWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:automation="clr-namespace:System.Windows.Automation;assembly=PresentationCore"
+        xmlns:controls="clr-namespace:AWR7Plus.Views.Controls"
+        Title="AWR7+ - info" Width="540" SizeToContent="Height" MinHeight="320"
+        WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        Background="{StaticResource BgDeep}" BorderBrush="{DynamicResource AccentDim}" BorderThickness="1">
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <controls:PowerCoreMark Width="40" Height="40" Margin="0,0,12,0"
+                                    MarkBrush="{DynamicResource Accent}" />
+            <TextBlock x:Name="TitleText" FontSize="18" FontWeight="Bold"
+                       Foreground="{StaticResource TextValue}" VerticalAlignment="Center" />
+        </StackPanel>
+
+        <!-- Label/value metadata grid: hardware identity stays read-only. -->
+        <Grid Grid.Row="1" Margin="0,18,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="92" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <TextBlock Grid.Row="0" Text="Author" FontSize="10" FontWeight="Bold"
+                       Foreground="{StaticResource TextDim}" VerticalAlignment="Center" />
+            <TextBlock x:Name="AuthorText" Grid.Row="0" Grid.Column="1" FontSize="11"
+                       Foreground="{StaticResource TextMain}" VerticalAlignment="Center" Margin="0,0,0,6" />
+
+            <TextBlock Grid.Row="1" Text="Hardware" FontSize="10" FontWeight="Bold"
+                       Foreground="{StaticResource TextDim}" VerticalAlignment="Center" />
+            <TextBlock x:Name="HardwareText" Grid.Row="1" Grid.Column="1" FontSize="11"
+                       FontFamily="Consolas, 'Cascadia Mono', monospace" Foreground="{StaticResource TextMain}"
+                       VerticalAlignment="Center" Margin="0,0,0,6" />
+
+            <TextBlock Grid.Row="2" Text="Interface" FontSize="10" FontWeight="Bold"
+                       Foreground="{StaticResource TextDim}" VerticalAlignment="Center" />
+            <TextBlock x:Name="InterfaceText" Grid.Row="2" Grid.Column="1" FontSize="11"
+                       FontFamily="Consolas, 'Cascadia Mono', monospace" Foreground="{StaticResource TextMain}"
+                       VerticalAlignment="Center" Margin="0,0,0,6" />
+
+            <TextBlock Grid.Row="3" Text="License" FontSize="10" FontWeight="Bold"
+                       Foreground="{StaticResource TextDim}" VerticalAlignment="Center" />
+            <TextBlock x:Name="LicenseText" Grid.Row="3" Grid.Column="1" FontSize="11"
+                       Foreground="{StaticResource TextMain}" VerticalAlignment="Center" />
+        </Grid>
+
+        <Border Grid.Row="2" Margin="0,16,0,0" Background="#131820" BorderBrush="#2D3646"
+                BorderThickness="1" CornerRadius="4" Padding="12">
+            <TextBlock x:Name="DisclaimerText" TextWrapping="Wrap" LineHeight="18"
+                       FontSize="11" Foreground="{StaticResource TextDim}" />
+        </Border>
+
+        <Button Grid.Row="3" Content="CLOSE" Style="{StaticResource TechButton}"
+                HorizontalAlignment="Right" MinWidth="100" Margin="0,14,0,0"
+                Click="Close_Click" IsCancel="True"
+                ToolTip="Close the application information dialog."
+                automation:AutomationProperties.Name="CLOSE INFO" />
+    </Grid>
+</Window>

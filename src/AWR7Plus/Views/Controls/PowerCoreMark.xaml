@@ -1,0 +1,23 @@
+<UserControl x:Class="AWR7Plus.Views.Controls.PowerCoreMark"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Name="Root"
+             SnapsToDevicePixels="True">
+    <Viewbox Stretch="Uniform">
+        <Grid Width="32" Height="32">
+            <Path Data="{Binding ShieldGeometry, ElementName=Root}"
+                  Fill="{Binding ElementName=Root, Path=MarkBrush}" Opacity="0.22" />
+            <Path Data="{Binding ShieldGeometry, ElementName=Root}"
+                  Stroke="{Binding ElementName=Root, Path=MarkBrush}" StrokeThickness="1.2"
+                  Fill="Transparent" />
+            <Path Data="{Binding InnerGeometry, ElementName=Root}"
+                  Stroke="{Binding ElementName=Root, Path=MarkBrush}" StrokeThickness="1.1"
+                  Fill="Transparent" Opacity="0.9" />
+            <Path Data="{Binding CoreGeometry, ElementName=Root}"
+                  Fill="{Binding ElementName=Root, Path=MarkBrush}" />
+            <Path Data="{Binding AccentGeometry, ElementName=Root}"
+                  Stroke="{Binding ElementName=Root, Path=MarkBrush}" StrokeThickness="0.9"
+                  Fill="Transparent" />
+        </Grid>
+    </Viewbox>
+</UserControl>

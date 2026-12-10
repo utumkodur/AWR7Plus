@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <RootNamespace>AWR7Plus</RootNamespace>
+    <AssemblyName>AWR7Plus</AssemblyName>
+    <AssemblyTitle>AWR7+</AssemblyTitle>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Resources\AppIcon.ico</ApplicationIcon>
+    <Version>4.0.5</Version>
+    <AssemblyVersion>4.0.5.0</AssemblyVersion>
+    <FileVersion>4.0.5.0</FileVersion>
+    <Authors>utumkodur</Authors>
+    <Company>Independent Open-Source Project</Company>
+    <Product>AWR7+</Product>
+    <Description>Driverless Hardware &amp; LED Control Utility for Aurora R7</Description>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- MI/CIM API used by the firmware bridge: one long-lived CimSession + cached CimInstance.
+         System.Management (ManagementObjectSearcher) is gone: every read now goes through the
+         same CimSession or a user-mode native API (GetSystemTimes, PDH, IOCTL). -->
+    <PackageReference Include="Microsoft.Management.Infrastructure" Version="3.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Lets the test assembly assert internal layout guards such as the 976-byte NOTIFYICONDATAW. -->
+    <InternalsVisibleTo Include="AWR7Plus.Tests" />
+  </ItemGroup>
+
+</Project>
