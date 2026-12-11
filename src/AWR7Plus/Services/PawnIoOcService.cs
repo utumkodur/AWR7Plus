@@ -464,11 +464,15 @@ namespace AWR7Plus.Services
             get { lock (_gate) { return _transport.IsDriverPresent; } }
         }
 
-        /// <summary>True when the overclocking control backend is enabled. False by default.</summary>
+        /// <summary>
+        /// True when the overclocking control backend is enabled. False by default. The setter
+        /// routes through <see cref="SetEnabled"/> so switching OFF always unloads the transport
+        /// and resets the cached telemetry / OC snapshot instead of only flipping the flag.
+        /// </summary>
         public bool IsEnabled
         {
             get { return _enabled; }
-            set { _enabled = value; }
+            set { SetEnabled(value); }
         }
 
         /// <summary>Enables or disables the overclocking control backend. When disabled, all MSR operations return false/NaN.</summary>

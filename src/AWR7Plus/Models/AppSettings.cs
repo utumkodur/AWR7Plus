@@ -93,8 +93,11 @@ namespace AWR7Plus.Models
         /// </summary>
         public bool ApplyTuningProfileOnStartup { get; set; }
         /// <summary>
-        /// PawnIO kernel-driver support: explicit opt-in. When OFF AWR7+ will not use PawnIO at all:
-        /// no device opened, no module loaded, TUNING tab disabled. Existing config.json files
+        /// PawnIO kernel-driver support: explicit opt-in AND the persisted master switch. Written
+        /// whenever PAWNIO OC is toggled in the TUNING tab, applied through
+        /// <see cref="Services.PawnIoOcService.SetEnabled"/> before the fan engine starts, and
+        /// honoured again on the next launch. When OFF AWR7+ will not use PawnIO at all: no device
+        /// opened, no module loaded, CPU die telemetry unavailable. Existing config.json files
         /// without this field migrate to false (default).
         /// </summary>
         public bool PawnIoEnabled { get; set; }

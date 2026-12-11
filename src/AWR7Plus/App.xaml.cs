@@ -198,7 +198,10 @@ namespace AWR7Plus
             // shipped with AWR7+; the user installs the official PawnIO package themselves.
             _pawnIo = new PawnIoOcService(_log);
             
-            // Respect the opt-in switch: only warm-probe and enable if explicitly allowed.
+            // The master switch is persisted in config.json (written whenever PAWNIO OC is toggled)
+            // and applied before the fan engine starts, so an enabled backend also feeds the CPU die
+            // telemetry the fan curves use - not just the TUNING tab.
+            _pawnIo.SetEnabled(_settings.PawnIoEnabled);
             if (_settings.PawnIoEnabled)
             {
                 _ = _pawnIo.IsReady; // warm probe when enabled

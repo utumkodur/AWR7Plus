@@ -1175,14 +1175,14 @@ namespace AWR7Plus.ViewModels
                 {
                     // Switching OFF: keep editor values, write nothing, do not accept/discard pending edits
                     log?.User("PawnIO overclocking control disabled. Editor values are preserved.");
-                    await Task.Run(() => pawnIo.IsEnabled = false).ConfigureAwait(false);
+                    await Task.Run(() => pawnIo.SetEnabled(false)).ConfigureAwait(false);
                     _pawnIoEnabled = false;
                 }
                 else if (enable && IsDriverPresent && !pawnIo.IsEnabled)
                 {
                     // Switching ON: enable the backend
                     log?.User("PawnIO overclocking control enabled.");
-                    await Task.Run(() => pawnIo.IsEnabled = true).ConfigureAwait(false);
+                    await Task.Run(() => pawnIo.SetEnabled(true)).ConfigureAwait(false);
                     _pawnIoEnabled = true;
                 }
                 else
@@ -1194,6 +1194,9 @@ namespace AWR7Plus.ViewModels
 
                 UiDispatcher.Invoke(() =>
                 {
+                    // The master switch is persisted on the UI thread: config.json is only ever
+                    // mutated there, so the scheduled writer always sees a consistent snapshot.
+                    PersistPawnIoEnabled(pawnIo.IsEnabled);
                     UpdatePawnIoUiState();
                     RefreshTelemetry();
                 });
@@ -1212,6 +1215,18 @@ namespace AWR7Plus.ViewModels
                 OnPropertyChanged(nameof(OverlayText));
                 OnPropertyChanged(nameof(DriverStatusText));
             }
+        }
+
+        /// <summary>
+        /// Persists the PawnIO master switch (config.json PawnIoEnabled) whenever the user toggles
+        /// PAWNIO OC, so the next launch opens the backend again without a second opt-in step.
+        /// </summary>
+        private void PersistPawnIoEnabled(bool enabled)
+        {
+            if (_settings == null) return;
+            if (_settings.PawnIoEnabled == enabled) return;
+            _settings.PawnIoEnabled = enabled;
+            SettingsChanged?.Invoke(this, EventArgs.Empty);
         }
 
         private void ReadFromCpu()
