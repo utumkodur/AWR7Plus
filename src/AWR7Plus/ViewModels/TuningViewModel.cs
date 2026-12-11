@@ -1590,6 +1590,7 @@ namespace AWR7Plus.ViewModels
             ProfileName = profile.Name;
             _activeProfileName = name;
             PersistLastTuningProfile(name);
+            TryAutoEnablePawnIoForProfile(profile);
             MarkDirty();
             ActiveProfileChanged?.Invoke(this, name);
             _log?.User($"Tuning profile loaded: {profile.Name}.");
@@ -1653,6 +1654,27 @@ namespace AWR7Plus.ViewModels
                 return;
             _settings.LastTuningProfile = normalized;
             SettingsChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        /// <summary>
+        /// A loaded profile may explicitly consent to switching PawnIO ON (AutoEnablePawnIo). That
+        /// only flips the master switch and persists it; loading a profile never writes MSRs -
+        /// APPLY NOW does that.
+        /// </summary>
+        private void TryAutoEnablePawnIoForProfile(TuningProfile profile)
+        {
+            if (profile == null || !profile.AutoEnablePawnIo) return;
+            if (_pawnIo == null || !_pawnIo.IsDriverPresent) return;
+            if (_pawnIo.IsEnabled)
+            {
+                UpdatePawnIoUiState();
+                return;
+            }
+
+            _pawnIo.SetEnabled(true);
+            PersistPawnIoEnabled(true);
+            UpdatePawnIoUiState();
+            _log?.User("PawnIO OC enabled by the loaded tuning profile.");
         }
 
         // ---- IEditableModuleViewModel ------------------------------------------------------
