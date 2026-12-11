@@ -45,6 +45,8 @@ namespace AWR7Plus
         // Boot-loop guard for the opt-in startup tuning apply (profiles\tuning\.startup-apply.state).
         private TuningStartupGuard _tuningStartupGuard;
         private DispatcherTimer _tuningStartupGuardTimer;
+        private EventHandler _tuningStartupGuardTick;
+        private DateTime _tuningStartupGuardStartedUtc;
         // Coalescing background writer: every settings mutation on the UI thread only
         // schedules a write; the file I/O runs off the dispatcher behind a debounce window.
         private SettingsFileWriter _settingsWriter;
@@ -479,19 +481,28 @@ namespace AWR7Plus
             if (_tuningStartupGuard == null) return;
 
             _tuningStartupGuardTimer?.Stop();
-            var startedUtc = DateTime.UtcNow;
+            _tuningStartupGuardStartedUtc = DateTime.UtcNow;
             _tuningStartupGuardTimer = new DispatcherTimer(DispatcherPriority.Background)
             {
                 Interval = TimeSpan.FromSeconds(15)
             };
-            _tuningStartupGuardTimer.Tick += (_, _) =>
-            {
-                if (DateTime.UtcNow - startedUtc < TuningStartupGuard.HealthyAfter) return;
-                _tuningStartupGuardTimer.Stop();
-                _tuningStartupGuard.MarkHealthy();
-                _log?.Info("Startup tuning profile survived 90 s: boot-loop guard marker cleared.");
-            };
+            _tuningStartupGuardTimer.Tick += (_tuningStartupGuardTick = OnTuningStartupGuardTick);
             _tuningStartupGuardTimer.Start();
+        }
+
+        /// <summary>
+        /// Fires every 15 s while a startup apply is inside its proof window; once the machine
+        /// survived <see cref="TuningStartupGuard.HealthyAfter"/> the marker is cleared and the
+        /// timer stops. A named method with a stored delegate (K-25) so DetachEvents can remove it.
+        /// </summary>
+        private void OnTuningStartupGuardTick(object sender, EventArgs e)
+        {
+            if (_tuningStartupGuard == null) return;
+            if (DateTime.UtcNow - _tuningStartupGuardStartedUtc < TuningStartupGuard.HealthyAfter) return;
+
+            _tuningStartupGuardTimer?.Stop();
+            _tuningStartupGuard.MarkHealthy();
+            _log?.Info("Startup tuning profile survived 90 s: boot-loop guard marker cleared.");
         }
 
         // ---- Event handlers (K-25) -----------------------------------------------------------
@@ -751,6 +762,13 @@ namespace AWR7Plus
 
             if (_tuningVm != null) _tuningVm.SettingsChanged -= _tuningSettingsChanged;
             _tuningSettingsChanged = null;
+
+            if (_tuningStartupGuardTimer != null)
+            {
+                _tuningStartupGuardTimer.Stop();
+                _tuningStartupGuardTimer.Tick -= _tuningStartupGuardTick;
+            }
+            _tuningStartupGuardTick = null;
 
             // Not a subscription, but the cached poll action would otherwise keep pointing at the tray.
             _updateTrayTelemetry = null;
