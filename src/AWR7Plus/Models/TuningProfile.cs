@@ -95,6 +95,14 @@ namespace AWR7Plus.Models
         public bool BdProchot { get; set; } = true;
         public bool ReapplyOnResume { get; set; }
 
+        /// <summary>
+        /// True (the default, also for older profile files without the field) lets AWR7+ switch the
+        /// optional PawnIO backend ON for this profile: a TUNING profile can only be written through
+        /// PawnIO, so it is unusable while the driver is off. Set false in the JSON to keep the
+        /// driver closed for this profile; the startup apply is then skipped instead of opening it.
+        /// </summary>
+        public bool AutoEnablePawnIo { get; set; } = true;
+
         /// <summary>Conservative stock-like i7-8700K ratios used by RESET DEFAULTS and a fresh profile.</summary>
         public static int[] DefaultTurboRatios() => new[] { 47, 47, 46, 46, 45, 45 };
 

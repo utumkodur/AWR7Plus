@@ -621,6 +621,18 @@ namespace AWR7Plus.ViewModels
         private bool _reapplyOnResume;
         public bool ReapplyOnResume { get => _reapplyOnResume; set => SetDirty(ref _reapplyOnResume, value); }
 
+        /// <summary>
+        /// Profile-scoped consent to switch PawnIO ON when this profile is loaded or re-applied at
+        /// startup. JSON-only field (no XAML control): it is captured and restored with the profile.
+        /// </summary>
+        private bool _autoEnablePawnIo = true;
+
+        public bool AutoEnablePawnIo
+        {
+            get => _autoEnablePawnIo;
+            set => SetDirty(ref _autoEnablePawnIo, value);
+        }
+
         /// <summary>Startup opt-in mirror of config.json; saved immediately, never ACCEPT/DISCARD.</summary>
         public bool ApplyTuningProfileOnStartup
         {
@@ -1452,7 +1464,8 @@ namespace AWR7Plus.ViewModels
                 TccActivationOffset = _tccActivationOffset,
                 Epp = _epp,
                 BdProchot = _bdProchot,
-                ReapplyOnResume = _reapplyOnResume
+                ReapplyOnResume = _reapplyOnResume,
+                AutoEnablePawnIo = _autoEnablePawnIo
             };
             TuningProfile.Normalize(profile);
             return profile;
@@ -1487,6 +1500,7 @@ namespace AWR7Plus.ViewModels
                 _epp = profile.Epp;
                 _bdProchot = profile.BdProchot;
                 _reapplyOnResume = profile.ReapplyOnResume;
+                _autoEnablePawnIo = profile.AutoEnablePawnIo;
             }
             finally
             {
@@ -1519,6 +1533,7 @@ namespace AWR7Plus.ViewModels
             OnPropertyChanged(nameof(Epp));
             OnPropertyChanged(nameof(BdProchot));
             OnPropertyChanged(nameof(ReapplyOnResume));
+            OnPropertyChanged(nameof(AutoEnablePawnIo));
         }
 
         // ---- Profiles ----------------------------------------------------------------------
