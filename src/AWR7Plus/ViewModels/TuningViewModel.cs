@@ -1548,7 +1548,11 @@ namespace AWR7Plus.ViewModels
             finally { _isSettingProfileProgrammatically = false; }
         }
 
-        private void LoadProfileByName(string name)
+        /// <summary>
+        /// Loads a saved profile into the editor. An explicit load is also what "apply the active
+        /// tuning profile on startup" means, so the name is recorded in config.json right away.
+        /// </summary>
+        internal void LoadProfileByName(string name)
         {
             var profile = _store.Load<TuningProfile>(name);
             if (profile == null)
@@ -1560,6 +1564,7 @@ namespace AWR7Plus.ViewModels
             LoadIntoUi(profile);
             ProfileName = profile.Name;
             _activeProfileName = name;
+            PersistLastTuningProfile(name);
             MarkDirty();
             ActiveProfileChanged?.Invoke(this, name);
             _log?.User($"Tuning profile loaded: {profile.Name}.");
@@ -1576,7 +1581,7 @@ namespace AWR7Plus.ViewModels
             SetSelectedProfileSilently(name);
             _activeProfileName = name;
             _acceptedProfileName = name;
-            if (_settings != null) _settings.LastTuningProfile = name;
+            PersistLastTuningProfile(name);
             ActiveProfileChanged?.Invoke(this, name);
             AcceptChanges();
             _log?.User($"Tuning profile saved: profiles\\tuning\\{name}.json");
@@ -1591,11 +1596,38 @@ namespace AWR7Plus.ViewModels
                 return;
             }
             if (!ProfileDialogs.ConfirmDelete("tuning profile", name)) return;
+            DeleteProfileCore(name);
+        }
+
+        /// <summary>
+        /// Deletes a stored profile and drops every reference to it, including the config.json name
+        /// the startup apply replays. Split from the confirmation dialog so it is testable.
+        /// </summary>
+        internal void DeleteProfileCore(string name)
+        {
             _store.Delete(name);
             if (string.Equals(_activeProfileName, name, StringComparison.OrdinalIgnoreCase))
                 _activeProfileName = NoneProfileName;
+            if (string.Equals(_settings?.LastTuningProfile ?? string.Empty, name,
+                    StringComparison.OrdinalIgnoreCase))
+                PersistLastTuningProfile(string.Empty);
             RefreshProfiles();
             _log?.User($"Tuning profile deleted: {name}");
+        }
+
+        /// <summary>
+        /// Records the profile the startup apply must replay after a restart. Persisted through the
+        /// shared settings writer (SettingsChanged), exactly like the startup opt-in checkbox.
+        /// </summary>
+        private void PersistLastTuningProfile(string name)
+        {
+            if (_settings == null) return;
+            var normalized = name ?? string.Empty;
+            if (string.Equals(_settings.LastTuningProfile ?? string.Empty, normalized,
+                    StringComparison.Ordinal))
+                return;
+            _settings.LastTuningProfile = normalized;
+            SettingsChanged?.Invoke(this, EventArgs.Empty);
         }
 
         // ---- IEditableModuleViewModel ------------------------------------------------------
