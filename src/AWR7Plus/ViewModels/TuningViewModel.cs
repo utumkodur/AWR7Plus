@@ -313,6 +313,16 @@ namespace AWR7Plus.ViewModels
             private set => SetProperty(ref _operationStatusIsError, value);
         }
 
+        /// <summary>
+        /// Shows a startup apply that did not run in the TUNING status strip, so a skipped
+        /// re-apply is never silent. App calls this only when the user opted in.
+        /// </summary>
+        public void ReportStartupApplySkipped(string reason)
+        {
+            if (string.IsNullOrWhiteSpace(reason)) return;
+            SetOperationStatus(reason, isError: true);
+        }
+
         private void SetOperationStatus(string text, bool isError)
         {
             OperationStatusIsError = isError;

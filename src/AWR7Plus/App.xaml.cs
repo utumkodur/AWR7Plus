@@ -382,24 +382,62 @@ namespace AWR7Plus
 
         /// <summary>
         /// Applies the saved TUNING profile on startup ONLY when the user explicitly checked
-        /// "Apply active tuning profile on startup", PawnIO support is enabled, and the backend
-        /// is actually ready.
+        /// "Apply active tuning profile on startup", a profile is recorded, the profile consents to
+        /// PawnIO (AutoEnablePawnIo) and the optional driver is installed. Every skip is logged; when
+        /// the opt-in is on it is also shown in the TUNING status strip.
         /// </summary>
         private void ApplyTuningProfileOnStartupIfRequested()
         {
             try
             {
                 if (_tuningVm == null || _pawnIo == null) return;
-                if (!_settings.PawnIoEnabled)
+
+                var name = (_settings.LastTuningProfile ?? string.Empty).Trim();
+                TuningProfile profile = null;
+                if (!string.IsNullOrWhiteSpace(name))
+                    profile = _tuningProfiles.Load<TuningProfile>(name);
+
+                var decision = TuningStartupPolicy.Decide(
+                    _settings.ApplyTuningProfileOnStartup,
+                    name,
+                    profile != null,
+                    profile != null && profile.AutoEnablePawnIo,
+                    _pawnIo.IsEnabled,
+                    _pawnIo.IsReady,
+                    _pawnIo.IsDriverPresent);
+
+                if (!decision.ShouldApply)
                 {
-                    _log.Info("Startup tuning profile apply skipped: PawnIO support is OFF (opt-in).");
+                    if (_settings.ApplyTuningProfileOnStartup)
+                    {
+                        _log.Warn(decision.Reason);
+                        _tuningVm.ReportStartupApplySkipped(decision.Reason);
+                    }
+                    else
+                    {
+                        _log.Info(decision.Reason);
+                    }
                     return;
                 }
-                if (!_settings.ApplyTuningProfileOnStartup) return;
-                var name = (_settings.LastTuningProfile ?? string.Empty).Trim();
-                if (string.IsNullOrWhiteSpace(name)) return;
-                var profile = _tuningProfiles.Load<TuningProfile>(name);
-                if (profile == null || !_pawnIo.IsReady) return;
+
+                // The policy only returns a non-Skip action for an existing profile.
+                if (profile == null) return;
+
+                if (decision.Action == TuningStartupAction.EnablePawnIoThenApply)
+                {
+                    _pawnIo.SetEnabled(true);
+                    _settings.PawnIoEnabled = true;
+                    SaveSettingsOnly();
+                    _tuningVm.UpdatePawnIoUiState();
+                    if (!_pawnIo.IsReady)
+                    {
+                        var reason = $"Startup tuning profile apply skipped: PawnIO did not become ready for profile \"{name}\".";
+                        _log.Warn(reason);
+                        _tuningVm.ReportStartupApplySkipped(reason);
+                        return;
+                    }
+                    _log.User(decision.Reason);
+                }
 
                 TuningProfile.Normalize(profile);
                 _tuningVm.LoadTuningProfileForStartup(profile);
@@ -407,7 +445,9 @@ namespace AWR7Plus
             }
             catch (Exception ex)
             {
-                _log.Warn($"Startup tuning profile apply skipped: {ex.Message}");
+                var reason = $"Startup tuning profile apply skipped: {ex.Message}";
+                _log.Warn(reason);
+                _tuningVm?.ReportStartupApplySkipped(reason);
             }
         }
 
