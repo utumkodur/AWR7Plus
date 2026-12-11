@@ -78,5 +78,25 @@ namespace AWR7Plus.Tests
         {
             Assert.Equal(WindowScale.MinimumScale, WindowScale.Compute(900, 400));
         }
+
+        [Fact]
+        public void Overload_ScalesAgainstCustomBaselineAndClampsToItsOwnRange()
+        {
+            // CPU TEST dialog: 1040x700 logical baseline, 1.00..1.50 envelope.
+            Assert.Equal(1.0, WindowScale.Compute(1040, 700, 1040, 700, 1.0, 1.5), 3);
+            Assert.Equal(1.0, WindowScale.Compute(800, 600, 1040, 700, 1.0, 1.5), 3);
+            Assert.Equal(1.25, WindowScale.Compute(2600, 875, 1040, 700, 1.0, 1.5), 3);
+            Assert.Equal(1.5, WindowScale.Compute(4000, 3000, 1040, 700, 1.0, 1.5), 3);
+        }
+
+        [Fact]
+        public void Overload_InvalidInputsFallBackToIdentity()
+        {
+            Assert.Equal(1.0, WindowScale.Compute(0, 700, 1040, 700, 1.0, 1.5), 3);
+            Assert.Equal(1.0, WindowScale.Compute(1040, double.NaN, 1040, 700, 1.0, 1.5), 3);
+            Assert.Equal(1.0, WindowScale.Compute(double.PositiveInfinity, 700, 1040, 700, 1.0, 1.5), 3);
+            Assert.Equal(1.0, WindowScale.Compute(1040, 700, 0, 700, 1.0, 1.5), 3);
+            Assert.Equal(1.0, WindowScale.Compute(1040, 700, 1040, double.NaN, 1.0, 1.5), 3);
+        }
     }
 }

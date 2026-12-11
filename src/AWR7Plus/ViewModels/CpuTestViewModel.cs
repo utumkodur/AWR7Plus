@@ -35,6 +35,11 @@ namespace AWR7Plus.ViewModels
         private string _scoreText;
         private string _progressText;
 
+        // Iterations and clock display text
+        private string _iterationsText;
+        private string _avgClockText;
+        private readonly string _threadSummaryText;
+
         // Progress value for binding (0-100)
         private double _progressValue;
 
@@ -68,11 +73,22 @@ namespace AWR7Plus.ViewModels
             _progressText = "0%";
             _resultText = "No run yet.";
 
+            // New fields initialization
+            _iterationsText = "0";
+            _avgClockText = "--";
+            _threadSummaryText = Math.Max(1, Environment.ProcessorCount).ToString(CultureInfo.InvariantCulture) + " LOGICAL THREADS";
+
             // Collections - use private setters and initialize in ctor
             Modes = Array.AsReadOnly((CpuTestMode[])Enum.GetValues(typeof(CpuTestMode)));
             InstructionSets = Array.AsReadOnly((CpuTestInstructionSet[])Enum.GetValues(typeof(CpuTestInstructionSet)));
             Priorities = Array.AsReadOnly((CpuTestPriority[])Enum.GetValues(typeof(CpuTestPriority)));
             DurationPresets = Array.AsReadOnly(new int[] { 1, 5, 15, 30, 60, 0 }); // 0 = Infinite
+
+            // Thread options (1..ProcessorCount)
+            var processorCount = Math.Max(1, Environment.ProcessorCount);
+            var threadOptions = new int[processorCount];
+            for (int i = 0; i < processorCount; i++) threadOptions[i] = i + 1;
+            ThreadOptions = Array.AsReadOnly(threadOptions);
 
             // Commands
             StartCommand = new RelayCommand(Start, () => !IsRunning);
@@ -107,10 +123,18 @@ namespace AWR7Plus.ViewModels
             set => SetProperty(ref _selectedPriority, value);
         }
 
+        /// <summary>
+        /// Logical processors used by the run. Values outside 1..ProcessorCount are clamped instead of
+        /// rejected, so a stale UI value can never make the engine spawn zero or too many workers.
+        /// </summary>
         public int SelectedThreadCount
         {
             get => _selectedThreadCount;
-            set => SetProperty(ref _selectedThreadCount, value);
+            set
+            {
+                var maximum = Math.Max(1, Environment.ProcessorCount);
+                SetProperty(ref _selectedThreadCount, Math.Max(1, Math.Min(maximum, value)));
+            }
         }
 
         public int DurationMinutes
@@ -191,6 +215,22 @@ namespace AWR7Plus.ViewModels
             private set => SetProperty(ref _progressValue, value);
         }
 
+        // Iterations and clock display text (private setters)
+        public string IterationsText
+        {
+            get => _iterationsText;
+            private set => SetProperty(ref _iterationsText, value);
+        }
+
+        public string AvgClockText
+        {
+            get => _avgClockText;
+            private set => SetProperty(ref _avgClockText, value);
+        }
+
+        /// <summary>Static header badge: how many logical processors this machine exposes.</summary>
+        public string ThreadSummaryText => _threadSummaryText;
+
         // Best result display text - use SetProperty for notifications
         public string BestSingleText
         {
@@ -212,6 +252,7 @@ namespace AWR7Plus.ViewModels
         public IReadOnlyList<CpuTestInstructionSet> InstructionSets { get; private set; }
         public IReadOnlyList<CpuTestPriority> Priorities { get; private set; }
         public IReadOnlyList<int> DurationPresets { get; private set; }
+        public IReadOnlyList<int> ThreadOptions { get; private set; }
 
         #endregion
 
@@ -247,6 +288,8 @@ namespace AWR7Plus.ViewModels
             ErrorText = "0 errors";
             ProgressValue = 0;
             ProgressText = "0%";
+            IterationsText = "0";
+            AvgClockText = "--";
 
             // Start the engine
             _engine.Start(config);
@@ -292,8 +335,14 @@ namespace AWR7Plus.ViewModels
 
             CpuLoadText = double.IsNaN(status.CpuLoadPercent) ? "--" : status.CpuLoadPercent.ToString("0.0", CultureInfo.InvariantCulture) + " %";
             ClockText = double.IsNaN(status.EffectiveClockMhz) || status.EffectiveClockMhz <= 0 ? "--" : status.EffectiveClockMhz.ToString("0", CultureInfo.InvariantCulture) + " MHz";
-            TempText = double.IsNaN(status.PackageTempC) ? "--" : status.PackageTempC.ToString("0.0", CultureInfo.InvariantCulture) + " C";
-            ScoreText = status.Score.ToString(CultureInfo.InvariantCulture);
+            TempText = double.IsNaN(status.PackageTempC) ? "--" : status.PackageTempC.ToString("0.0", CultureInfo.InvariantCulture) + " \u00B0C";
+            ScoreText = FormatScore(status.Score);
+
+            // Iterations and avg clock (live status)
+            IterationsText = status.CompletedIterations.ToString("N0", CultureInfo.InvariantCulture);
+            AvgClockText = double.IsNaN(status.AvgClockMhz) || status.AvgClockMhz <= 0
+                ? "--"
+                : (status.AvgClockMhz / 1000.0).ToString("0.00", CultureInfo.InvariantCulture) + " GHz";
 
             ErrorText = status.ErrorCount > 0 ? (status.LastError ?? "Error") : "0 errors";
 
@@ -318,14 +367,14 @@ namespace AWR7Plus.ViewModels
             else if (result.WasStopped)
             {
                 StatusText = "Stopped by user";
-                ResultText = "Stopped. Score: " + result.Score.ToString(CultureInfo.InvariantCulture);
+                ResultText = "Stopped. Score: " + FormatScore(result.Score);
             }
             else
             {
                 StatusText = "Completed";
-                ResultText = "Completed. Score: " + result.Score.ToString(CultureInfo.InvariantCulture) +
+                ResultText = "Completed. Score: " + FormatScore(result.Score) +
                     " | Avg clock: " + result.AvgClockMhz.ToString("0", CultureInfo.InvariantCulture) + " MHz" +
-                    " | Max temp: " + result.MaxTempC.ToString("0.0", CultureInfo.InvariantCulture) + " C";
+                    " | Max temp: " + result.MaxTempC.ToString("0.0", CultureInfo.InvariantCulture) + " \u00B0C";
             }
 
             // Save/merge best result ONLY for benchmark modes with success and not stopped
@@ -373,6 +422,22 @@ namespace AWR7Plus.ViewModels
             (CloseCommand as RelayCommand)?.NotifyCanExecuteChanged();
         }
 
+        /// <summary>
+        /// Display-only abbreviation of benchmark work units. Raw scores reach the billions, which
+        /// neither fits a telemetry tile nor the RESULTS boxes; the JSON keeps the exact number so
+        /// runs stay comparable. Values below 1000 are shown as-is.
+        /// </summary>
+        private static string FormatScore(long score)
+        {
+            if (score >= 1_000_000_000L)
+                return (score / 1_000_000_000.0).ToString("0.##", CultureInfo.InvariantCulture) + " G";
+            if (score >= 1_000_000L)
+                return (score / 1_000_000.0).ToString("0.##", CultureInfo.InvariantCulture) + " M";
+            if (score >= 1_000L)
+                return (score / 1_000.0).ToString("0.##", CultureInfo.InvariantCulture) + " K";
+            return score.ToString(CultureInfo.InvariantCulture);
+        }
+
         private void LoadBestTexts()
         {
             var best = _resultStore.LoadBest();
@@ -386,7 +451,8 @@ namespace AWR7Plus.ViewModels
             // Format single core result
             if (best.BenchmarkResults.SingleCore != null)
             {
-                BestSingleText = $"Score: {best.BenchmarkResults.SingleCore.Score} | Clock: {best.BenchmarkResults.SingleCore.AvgClockMhz:F0} MHz";
+                BestSingleText = "Score: " + FormatScore(best.BenchmarkResults.SingleCore.Score) +
+                    " | Clock: " + best.BenchmarkResults.SingleCore.AvgClockMhz.ToString("0", CultureInfo.InvariantCulture) + " MHz";
             }
             else
             {
@@ -396,7 +462,8 @@ namespace AWR7Plus.ViewModels
             // Format multi core result
             if (best.BenchmarkResults.MultiCore != null)
             {
-                BestMultiText = $"Score: {best.BenchmarkResults.MultiCore.Score} | Clock: {best.BenchmarkResults.MultiCore.AvgClockMhz:F0} MHz";
+                BestMultiText = "Score: " + FormatScore(best.BenchmarkResults.MultiCore.Score) +
+                    " | Clock: " + best.BenchmarkResults.MultiCore.AvgClockMhz.ToString("0", CultureInfo.InvariantCulture) + " MHz";
             }
             else
             {

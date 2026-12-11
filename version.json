@@ -1,9 +1,9 @@
 {
   "major": 4,
   "minor": 0,
-  "patch": 6,
+  "patch": 7,
   "level": "patch",
-  "updated": "2026-12-10 18:50",
+  "updated": "2026-12-11 02:00",
   "majorChanges": [
     "4.0.0 - optional TUNING (PawnIO/IntelMSR) module (FIVR voltage, turbo/ring ratios, PL1/PL2/Tau, IccMax, EPP, AVX2, BD PROCHOT) behind a driver-agnostic IMsrTransport; CPU Core package-die DTS telemetry for fan curves, MAX/All, TEMP ALERT, tray and SENSORS (2026-12-05 02:59)"
   ],
@@ -22,7 +22,6 @@
     "3.12.0 - CPU: Smart Zone performance & thermal model optimization (2026-12-04 23:47)"
   ],
   "patchChanges": [
-    "3.9.3 - tray/background polling fixes: storage temperatures refresh on the engine cycle (tray and non-SENSORS tabs), PollingUpdated reacts to GPU-core/unassigned-thermistor/drive changes, interval-derived MaxDeltaSeconds (slow polls integrate fully, post-resume jumps stay bounded), CPU: Smart Zone primed by tray profile switches, RPM filter reset on tray return, taskbar-restore SENSORS/MISC refresh; local project_base/ removed (2026-12-02 14:56)",
     "3.9.4 - plain-English HYSTERESIS / SMOOTHING / FALL RATE label tooltips on full 88x28 hover targets with accessibility HelpText (2026-12-02 15:39)",
     "3.10.1 - Restore BIOS Auto immediately on Windows SessionEnding without blocking dialog; fix GitHub issue template link (2026-12-02 20:46)",
     "3.10.2 - MISC diagnostics: remove duplicate Topology/BIOS lines, add detected-host metadata and R7 reference markers on unsupported hardware, skip redundant fan WMI reads during export (2026-12-03 01:02)",
@@ -33,6 +32,7 @@
     "4.0.2 - AVX2 offset OC Mailbox bit-packing/RMW fix ([9:5], 0-31) confirmed on i7-8700K; add CPU Core Max/TjMax Distance/Uncore Power/MSR effective clock SENSORS rows and CPU Core Max THERMALS/TEMP ALERT source (2026-12-07 02:08)",
     "4.0.3 - TCC Activation Offset (0x1A2 RMW [27:24]) and sticky throttle-limit log badges with CLEAR/software-baseline fallback (0x64F/0x6B1) (2026-12-07 14:11)",
     "4.0.5 - TUNING: opt-in PawnIO master switch (default OFF), no driver/module load while OFF, presence/overlay fix, tests and docs (2026-12-08 23:44)",
-    "4.0.6 - CPU TEST benchmark/stress window in TUNING (single/multi/stress/stress+memory), driverless scoring with JSON best/history, PawnIO telemetry optional (2026-12-10 18:50)"
+    "4.0.6 - CPU TEST benchmark/stress window in TUNING (single/multi/stress/stress+memory), driverless scoring with JSON best/history, PawnIO telemetry optional (2026-12-10 18:50)",
+    "4.0.7 - CPU TEST window polish: zoom-to-fit scaling, labelled configuration, six live metric tiles, human-readable scores, accent progress bar and friendly option names (2026-12-11 01:49)"
   ]
 }

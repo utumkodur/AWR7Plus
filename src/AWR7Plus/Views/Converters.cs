@@ -1,3 +1,4 @@
+using AWR7Plus.Models;
 using System;
 using System.Globalization;
 using System.Windows;
@@ -71,5 +72,61 @@ namespace AWR7Plus.Views
             for (int i = 0; i < result.Length; i++) result[i] = Binding.DoNothing;
             return result;
         }
+    }
+
+    /// <summary>
+    /// Display-only labels for the CPU TEST combo boxes. The bound values stay typed
+    /// (<see cref="CpuTestMode"/>, <see cref="CpuTestInstructionSet"/>, <see cref="CpuTestPriority"/>, int minutes),
+    /// so the view-model and the stress engine never see a display string. ConvertBack is a no-op
+    /// because the combo boxes bind SelectedItem, not Text.
+    /// </summary>
+    public sealed class CpuTestOptionConverter : IValueConverter
+    {
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            switch (value)
+            {
+                case CpuTestMode mode:
+                    switch (mode)
+                    {
+                        case CpuTestMode.BenchmarkSingleCore: return "Benchmark - single core";
+                        case CpuTestMode.BenchmarkMultiCore: return "Benchmark - multi-core";
+                        case CpuTestMode.StressCpu: return "Stress - CPU only";
+                        case CpuTestMode.StressCpuMemory: return "Stress - CPU + memory";
+                        default: return mode.ToString();
+                    }
+
+                case CpuTestInstructionSet instructionSet:
+                    switch (instructionSet)
+                    {
+                        case CpuTestInstructionSet.Scalar: return "Scalar (x86)";
+                        case CpuTestInstructionSet.Sse42: return "SSE4.2";
+                        case CpuTestInstructionSet.Avx2Fma3: return "AVX2 + FMA3";
+                        case CpuTestInstructionSet.HeavyAvx2Fma3: return "AVX2 + FMA3 (heavy)";
+                        default: return instructionSet.ToString();
+                    }
+
+                case CpuTestPriority priority:
+                    switch (priority)
+                    {
+                        case CpuTestPriority.BelowNormal: return "Below normal";
+                        case CpuTestPriority.Normal: return "Normal";
+                        case CpuTestPriority.AboveNormal: return "Above normal";
+                        case CpuTestPriority.High: return "High";
+                        default: return priority.ToString();
+                    }
+
+                // Duration presets are plain minutes; 0 means "run until the user stops it".
+                case int minutes when targetType == typeof(string) || targetType == typeof(object):
+                    if (minutes <= 0) return "Infinite (until stopped)";
+                    if (minutes == 1) return "1 minute";
+                    return minutes.ToString(CultureInfo.InvariantCulture) + " minutes";
+            }
+
+            return value?.ToString() ?? string.Empty;
+        }
+
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+            => Binding.DoNothing;
     }
 }

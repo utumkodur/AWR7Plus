@@ -2,6 +2,33 @@
 
 All notable changes to AWR7+ are documented here. Versions are generated from `version.json` by `bump-version.ps1`.
 
+## [4.0.7] - 2026-12-11
+
+### Changed
+
+- **CPU TEST — readable window layout** — the test window moves from a raw two-card layout to three zones: a header with the logical-thread badge, a CONFIGURATION card with labelled fields (MODE / INSTR SET / THREADS / DURATION / PRIORITY) and a "HOW IT WORKS" note, a LIVE TELEMETRY card with six tiles (CPU LOAD, EFFECTIVE CLOCK, PACKAGE TEMP, SCORE, ITERATIONS, AVG CLOCK), and a RESULTS card with separate BEST SINGLE / BEST MULTI / LAST RUN boxes and the CLOSE button anchored in the bottom-right corner.
+- **CPU TEST — scaling like the main shell** — a root `LayoutTransform` scales the dialog from its 1040x700 logical baseline to the client area (1.00–1.50) through a new `WindowScale.Compute` overload with its own baseline; the window opens at 1220x860 clamped to 90% of the work area and has a real `WindowChrome` with `ResizeBorderThickness="6"`, so its edges can be dragged.
+- **CPU TEST — friendly option names** — a new `CpuTestOptionConverter` maps enums and minutes to labels (`Benchmark - multi-core`, `AVX2 + FMA3`, `Below normal`, `5 minutes`, `Infinite (until stopped)`) without changing the types bound to the view-model.
+- **CPU TEST — threads as a list** — the THREADS field is a combo box from 1 to `Environment.ProcessorCount` (no more silent binding errors from a free-text `TextBox`), and `SelectedThreadCount` clamps the value to that range.
+- **CPU TEST — readable numbers and an accent progress bar** — SCORE, BEST SINGLE / BEST MULTI and LAST RUN show the result on a human scale (`35.65 G`, `248.0 M`, `9.73 K`) while the JSON keeps the exact number for comparisons; temperatures use `°C`; the progress bar gets a local `TechProgress` style (dark track plus the application accent colour, so it follows the selected LEDS colour) and the result boxes are wider (300 px), which keeps BEST MULTI-CORE on one line.
+
+### Fixed
+
+- **CPU TEST — errors covered the status** — the `errors` strip no longer defaults to row 0; it sits in its own row, so `StatusText` (Ready / Running / Completed) stays visible.
+- **CPU TEST — CLOSE in the middle of the RESULTS card** — the button has an explicit row and column and is anchored in the bottom-right corner of the card.
+- **CPU TEST — the score was never shown** — `ScoreText`, `CompletedIterations` and `AvgClockMhz` are now displayed (the SCORE / ITERATIONS / AVG CLOCK tiles instead of dead view-model data).
+
+### Tests
+
+- 15 new facts: 2 in `WindowScaleTests` (the overload with its own baseline), 6 in `CpuTestOptionConverterTests` (labels, fallback, `ConvertBack`), 7 in `CpuTestWindowXamlTests` (zoom-to-fit, resize border, the full set of `AutomationProperties.Name`, six tiles, the errors-strip row, the CLOSE anchor, the accent progress bar).
+- Full suite: **388 tests passed**, 0 failed.
+
+### Verification
+
+- .NET 8 Release build: **0 errors**, 8 warnings (4 unique pre-existing dead-field warnings reported twice by the two WPF build passes — outside the scope of this change).
+- Visual check: TUNING → CPU TEST at 1220x860 and after a resize (zoom up to 1.5); a 1-minute AVX2 + FMA3 run on 12 threads: SCORE `35.65 G`, 4571 MHz, 73.0 °C.
+- Data format: the UI shows `35.65 G`, `best_benchmark.json` still stores `35645607936`.
+
 ## [4.0.6] - 2026-12-10
 
 ### Added
