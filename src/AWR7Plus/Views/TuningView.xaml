@@ -989,7 +989,7 @@
         <CheckBox Grid.Row="4" Content="Apply active tuning profile on startup"
                   Style="{StaticResource TechCheckBox}" IsChecked="{Binding ApplyTuningProfileOnStartup}"
                   HorizontalAlignment="Right" VerticalAlignment="Center" Margin="2,4,8,0" FontSize="9"
-                  ToolTip="OFF by default. Only re-applies the last saved profile at startup when you explicitly check this, so an unstable undervolt can never cause a boot loop."
+                  ToolTip="OFF by default. Only re-applies the last saved profile at startup when you explicitly check this. Profiles with &quot;AutoEnablePawnIo&quot;: false are skipped, and a profile that does not survive 90 seconds twice disables this option automatically."
                   automation:AutomationProperties.Name="Apply tuning profile on startup" />
     </Grid>
 </UserControl>

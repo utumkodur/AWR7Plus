@@ -31,7 +31,7 @@ The `TUNING` module is a strictly optional local extension. AWR7+ remains 100% d
 
 ### TUNING switch (opt-in, OFF by default)
 
-The optional **PawnIO** switch in the TUNING tab is disabled by default. When OFF, no PawnIO module or driver is loaded — there is no access to CPU die telemetry (MSR 0x64F/0x6B1) and all MSR controls remain inactive. The core modules (`LEDS`, `THERMALS`, `SENSORS`, `MISC`) continue running entirely in user-mode without any kernel driver involvement.
+The optional **PawnIO** switch in the TUNING tab is disabled by default and its state is persisted in `config.json` (`PawnIoEnabled`), so the choice survives a restart. When OFF, no PawnIO module or driver is loaded — there is no access to CPU die telemetry (MSR 0x64F/0x6B1) and all MSR controls remain inactive. Loading a saved tuning profile switches the backend ON only when that profile sets `"AutoEnablePawnIo": true` (the default, and what older profiles without the field mean); `APPLY NOW` keeps its original contract and writes only when the backend is already ready, so switch PawnIO ON first. The core modules (`LEDS`, `THERMALS`, `SENSORS`, `MISC`) continue running entirely in user-mode without any kernel driver involvement.
 
 ### Setup
 
@@ -41,7 +41,7 @@ The optional **PawnIO** switch in the TUNING tab is disabled by default. When OF
 
 ### Safety & overclocking disclaimer
 
-Voltage, frequency, current, and power-limit modifications are performed entirely at your own risk and can make the system unstable or unbootable. `Apply active tuning profile on startup` is disabled by default to prevent boot loops from an unstable undervolt or overclock; enable it only after validating the profile manually. AWR7+ is an independent project and is not affiliated with, endorsed by, or connected to Dell Inc., Alienware, or Intel.
+Voltage, frequency, current, and power-limit modifications are performed entirely at your own risk and can make the system unstable or unbootable. `Apply active tuning profile on startup` is disabled by default to prevent boot loops from an unstable undervolt or overclock; enable it only after validating the profile manually. Set `"AutoEnablePawnIo": false` in a profile to keep the optional driver closed even when that profile is loaded or replayed at startup. As a last line of defence, a startup apply that does not survive 90 seconds twice in a row switches the opt-in off automatically (marker `profiles\tuning\.startup-apply.state`) instead of trying a third time. AWR7+ is an independent project and is not affiliated with, endorsed by, or connected to Dell Inc., Alienware, or Intel.
 
 ## Screenshots
 
