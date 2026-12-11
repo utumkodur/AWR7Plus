@@ -42,6 +42,9 @@ namespace AWR7Plus
         private ProfileStore _ledProfiles;
         private ProfileStore _thermalProfiles;
         private ProfileStore _tuningProfiles;
+        // Boot-loop guard for the opt-in startup tuning apply (profiles\tuning\.startup-apply.state).
+        private TuningStartupGuard _tuningStartupGuard;
+        private DispatcherTimer _tuningStartupGuardTimer;
         // Coalescing background writer: every settings mutation on the UI thread only
         // schedules a write; the file I/O runs off the dispatcher behind a debounce window.
         private SettingsFileWriter _settingsWriter;
@@ -228,6 +231,7 @@ namespace AWR7Plus
             _ledProfiles = new ProfileStore(_appDirectory, "leds");
             _thermalProfiles = new ProfileStore(_appDirectory, "thermals");
             _tuningProfiles = new ProfileStore(_appDirectory, "tuning");
+            _tuningStartupGuard = new TuningStartupGuard(_tuningProfiles.ModuleDirectory);
             _sensors = new SensorService(_hardware, _log, _appDirectory, _fans.Fans, _settings.SensorNames,
                 _storage, _fans, _gpuTemp, _pawnIo);
             _autostart = new AutostartService(
@@ -423,6 +427,18 @@ namespace AWR7Plus
                 // The policy only returns a non-Skip action for an existing profile.
                 if (profile == null) return;
 
+                // A profile that already took the machine down during a previous startup is not
+                // replayed again: the opt-in is switched off and the user is told why.
+                if (_tuningStartupGuard != null && _tuningStartupGuard.LimitReached)
+                {
+                    // Through the view-model so the checkbox, the status strip and config.json agree.
+                    _tuningVm.ApplyTuningProfileOnStartup = false;
+                    var reason = $"Startup tuning profile apply disabled for safety: profile \"{name}\" did not survive {TuningStartupGuard.MaxAttempts} startup attempts. Re-enable the option in TUNING after fixing the profile values.";
+                    _log.Warn(reason);
+                    _tuningVm.ReportStartupApplySkipped(reason);
+                    return;
+                }
+
                 if (decision.Action == TuningStartupAction.EnablePawnIoThenApply)
                 {
                     _pawnIo.SetEnabled(true);
@@ -439,8 +455,10 @@ namespace AWR7Plus
                     _log.User(decision.Reason);
                 }
 
+                _tuningStartupGuard?.RegisterAttempt();
                 TuningProfile.Normalize(profile);
                 _tuningVm.LoadTuningProfileForStartup(profile);
+                StartTuningStartupGuardTimer();
                 _log.User($"Startup: applied tuning profile {profile.Name} (opt-in).");
             }
             catch (Exception ex)
@@ -449,6 +467,31 @@ namespace AWR7Plus
                 _log.Warn(reason);
                 _tuningVm?.ReportStartupApplySkipped(reason);
             }
+        }
+
+        /// <summary>
+        /// Clears the boot-loop marker once the machine survived <see cref="TuningStartupGuard.HealthyAfter"/>
+        /// after the startup apply. A crash before that (BSOD, hard reset) leaves the marker for the
+        /// next launch, which is exactly what the guard counts.
+        /// </summary>
+        private void StartTuningStartupGuardTimer()
+        {
+            if (_tuningStartupGuard == null) return;
+
+            _tuningStartupGuardTimer?.Stop();
+            var startedUtc = DateTime.UtcNow;
+            _tuningStartupGuardTimer = new DispatcherTimer(DispatcherPriority.Background)
+            {
+                Interval = TimeSpan.FromSeconds(15)
+            };
+            _tuningStartupGuardTimer.Tick += (_, _) =>
+            {
+                if (DateTime.UtcNow - startedUtc < TuningStartupGuard.HealthyAfter) return;
+                _tuningStartupGuardTimer.Stop();
+                _tuningStartupGuard.MarkHealthy();
+                _log?.Info("Startup tuning profile survived 90 s: boot-loop guard marker cleared.");
+            };
+            _tuningStartupGuardTimer.Start();
         }
 
         // ---- Event handlers (K-25) -----------------------------------------------------------
@@ -1006,6 +1049,11 @@ namespace AWR7Plus
             UiActivity.SetVisible(false);
             _log.Info("Shutdown requested - restoring BIOS Auto fan mode.");
 
+            // A clean exit proves the profile did not take the machine down: clear the boot-loop
+            // marker so the next launch starts with a fresh budget.
+            try { _tuningStartupGuardTimer?.Stop(); } catch { /* ignored during shutdown */ }
+            try { _tuningStartupGuard?.MarkHealthy(); } catch { /* ignored during shutdown */ }
+
             try
             {
                 CaptureWindowPlacement();
@@ -1018,6 +1066,10 @@ namespace AWR7Plus
 
             try { _fans.Stop(restoreAuto: true); }
             catch (Exception ex) { _log.Error($"Fan auto restoration failed: {ex.Message}"); }
+
+            // Deliberate: fans return to BIOS Auto, but the optional CPU undervolt / power limits
+            // stay programmed until the next restart, exactly as the TUNING tooltips promise.
+            _log.Info("CPU tuning values stay programmed until the next restart (fans are back in BIOS Auto).");
 
             // K-25: the engine is stopped, so none of its events can fire any more. Detach before
             // the first Dispose so a late notification can never reach a service that is already
