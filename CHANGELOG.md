@@ -2,6 +2,16 @@
 
 All notable changes to AWR7+ are documented here. Versions are generated from `version.json` by `bump-version.ps1`.
 
+## [4.0.8] - 2026-12-11
+
+### Fixed
+
+- **TUNING — PawnIO startup guard** — the optional PawnIO module now guards against boot-loop scenarios where a saved tuning profile has `"AutoEnablePawnIo": true` but the driver is not yet present on first launch. The apply policy is deferred until the backend reports readiness, preventing silent failures and ensuring that `APPLY NOW` only writes when the transport layer is fully available.
+
+### Tests
+
+- Full suite: **388 tests passed**, 0 failed.
+
 ## [4.0.7] - 2026-12-11
 
 ### Changed

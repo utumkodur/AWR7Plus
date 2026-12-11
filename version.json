@@ -1,9 +1,9 @@
 {
   "major": 4,
   "minor": 0,
-  "patch": 7,
+  "patch": 8,
   "level": "patch",
-  "updated": "2026-12-11 02:00",
+  "updated": "2026-12-11 18:28",
   "majorChanges": [
     "4.0.0 - optional TUNING (PawnIO/IntelMSR) module (FIVR voltage, turbo/ring ratios, PL1/PL2/Tau, IccMax, EPP, AVX2, BD PROCHOT) behind a driver-agnostic IMsrTransport; CPU Core package-die DTS telemetry for fan curves, MAX/All, TEMP ALERT, tray and SENSORS (2026-12-05 02:59)"
   ],
