@@ -1,12 +1,22 @@
 <#
 .SYNOPSIS
-    Zero-WMI background performance, handle-leak & WMI-churn profiler for AWR7Plus.exe (v2.3).
+    Zero-WMI background performance, handle-leak & WMI-churn profiler for AWR7Plus.exe (v2.4).
 .DESCRIPTION
     Monitors AWR7Plus.exe and all WmiPrvSE.exe instances at BelowNormal priority without
     issuing any WMI/CIM queries in the sampling loop. Uses native Win32 API calls
     (GetProcessIoCounters, GetGuiResources) and .NET Process objects to record CPU, Private RAM,
     Working Set, OS handles, GDI/USER handles, threads, disk I/O activities, and WMI host activity
     into a culture-invariant CSV and a summary report.
+
+    v2.4 fixes the leak baseline:
+      * Resting-state baseline: the reference level is the MEDIAN of the QUIETEST 10-minute window
+        after warm-up (sliding 10-min window, 60 s step), not the first 10 minutes. A post-launch
+        handle ratchet, a profile apply or provider-host churn sitting inside that first window can
+        no longer define the baseline (a 4 h run that still held a burst there reported a
+        meaningless "-329 handles vs baseline"). The same window feeds the Private RAM baseline and
+        the per-type handle.exe baseline.
+      * The summary now also reports the first-window median with its distance above the resting
+        level, so the size of the settling burst stays visible without contaminating the verdict.
 
     v2.3 adds leak-attribution tooling:
       * GDI_Handles / USER_Handles columns (GetGuiResources) for WPF handle tracking.
@@ -17,8 +27,7 @@
       * Marker file (markers.txt) merged into the CSV Marker column and the event log, so user
         actions can be timestamped. The AWR7+ application log is optionally tailed, so every new
         non-Hardware line (User/Warn/Error/Info) becomes an event and a CSV marker automatically.
-      * Warm-up aware baseline: leak assessment compares the final sample against the MEDIAN of the
-        first 10 minutes after the warm-up window, and uses a handles/min trend instead of the naive
+      * Warm-up aware baseline compared against a handles/min trend instead of the naive
         first-vs-last delta.
       * Sustained-rise detector (longest run of consecutive +10-handle 10-min windows) plus a
         step/jump detector (>= 15 handles in one sample) that reports the adjacent marker / app-log
@@ -34,6 +43,8 @@
     Optional session duration limit in minutes (0 = run until Ctrl+C). For a 4 h soak use 240.
 .PARAMETER WarmupMinutes
     Samples from the first N minutes are excluded from the leak baseline / trend (default: 10).
+    Use 20-25 after a fresh application start: the launch handle ratchet can last that long, and the
+    baseline is taken from the quietest window that follows, not from the first one.
 .PARAMETER HandleSnapshotSec
     Interval between handle.exe per-type snapshots in seconds (default: 60, 0 = disabled).
 .PARAMETER HandleToolPath
@@ -93,7 +104,7 @@ if (-not $NoElevate -and -not $currentPrincipal.IsInRole([Security.Principal.Win
 # --- 2. LOW-PRIORITY EXECUTION (ZERO IMPACT ON SYSTEM / GAMES) ---
 $currentProc = [System.Diagnostics.Process]::GetCurrentProcess()
 $currentProc.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::BelowNormal
-try { $Host.UI.RawUI.WindowTitle = "$ProcessName PRO Diagnostics v2.3 (Zero-WMI)" } catch {}
+try { $Host.UI.RawUI.WindowTitle = "$ProcessName PRO Diagnostics v2.4 (Zero-WMI)" } catch {}
 
 # --- 3. NATIVE WIN32 API (Zero-WMI process I/O + GDI/USER handles) ---
 $NativeSource = @"
@@ -348,6 +359,81 @@ function Get-MedianValue {
     return ([double]$values[$mid - 1] + [double]$values[$mid]) / 2.0
 }
 
+# Resting-state baseline: MEDIAN of the quietest rolling window (default 10 min, 60 s step) among the
+# supplied rows, i.e. the calmest sustained state the process actually reached. A burst (post-launch
+# handle ratchet, profile apply, WMI host churn) therefore cannot define the reference level.
+# Sessions shorter than one window fall back to the median of all rows, so a short smoke run still
+# produces a report instead of an empty baseline.
+function Get-RestingBaseline {
+    param($Rows, [string]$Field, [double]$WindowSec = 600.0, [double]$StepSec = 60.0)
+    $empty = [pscustomobject]@{ Median = 0.0; StartRow = $null; EndRow = $null; Samples = 0; SpanSec = 0.0; Valid = $false }
+    if ($null -eq $Rows) { return $empty }
+    $ordered = @($Rows | Sort-Object { [double]$_.Elapsed_Sec })
+    $rowCount = $ordered.Count
+    if ($rowCount -eq 0) { return $empty }
+
+    $elapsed = New-Object System.Collections.Generic.List[double]
+    foreach ($row in $ordered) { $elapsed.Add([double]$row.Elapsed_Sec) }
+    $firstElapsed = $elapsed[0]
+    $lastElapsed = $elapsed[$rowCount - 1]
+
+    # Whole session shorter than one window - the run itself is the only window available.
+    if (($lastElapsed - $firstElapsed) -lt $WindowSec) {
+        return [pscustomobject]@{
+            Median   = [double](Get-MedianValue -Rows $ordered -Field $Field)
+            StartRow = $ordered[0]
+            EndRow   = $ordered[$rowCount - 1]
+            Samples  = $rowCount
+            SpanSec  = $lastElapsed - $firstElapsed
+            Valid    = ($rowCount -ge 3)
+        }
+    }
+
+    $best = $null
+    $lo = 0
+    $hi = 0
+    $grid = $firstElapsed
+    while ($grid -le ($lastElapsed - $WindowSec + 0.0001)) {
+        while ($lo -lt $rowCount -and $elapsed[$lo] -lt $grid) { $lo++ }
+        if ($hi -lt $lo) { $hi = $lo }
+        while ($hi -lt $rowCount -and $elapsed[$hi] -lt ($grid + $WindowSec)) { $hi++ }
+        $windowCount = $hi - $lo
+        if ($windowCount -ge 3) {
+            $slice = @($ordered[$lo..($hi - 1)])
+            $median = [double](Get-MedianValue -Rows $slice -Field $Field)
+            if ($null -eq $best -or $median -lt $best.Median) {
+                $best = [pscustomobject]@{
+                    Median   = $median
+                    StartRow = $ordered[$lo]
+                    EndRow   = $ordered[$hi - 1]
+                    Samples  = $windowCount
+                    SpanSec  = $elapsed[$hi - 1] - $elapsed[$lo]
+                    Valid    = $true
+                }
+            }
+        }
+        $grid += $StepSec
+    }
+    if ($null -ne $best) { return $best }
+
+    return [pscustomobject]@{
+        Median   = [double](Get-MedianValue -Rows $ordered -Field $Field)
+        StartRow = $ordered[0]
+        EndRow   = $ordered[$rowCount - 1]
+        Samples  = $rowCount
+        SpanSec  = $lastElapsed - $firstElapsed
+        Valid    = ($rowCount -ge 3)
+    }
+}
+
+# Human-readable resting window: start-end clock time plus its real length, so a short smoke run
+# cannot be mistaken for a full 10-minute reference window.
+function Format-RestingWindow {
+    param($Resting)
+    if ($null -eq $Resting -or $null -eq $Resting.StartRow) { return "-" }
+    return ("{0}-{1}, {2}s" -f $Resting.StartRow.Timestamp.Substring(11), $Resting.EndRow.Timestamp.Substring(11), [int]$Resting.SpanSec)
+}
+
 # --- 5. RESOLVE OPTIONAL TOOLS ---
 $HandleTool = $null
 if ($HandleSnapshotSec -gt 0) {
@@ -443,7 +529,7 @@ if ($AppLogTailed) {
 
 Clear-Host
 Write-Host "================================================================================" -ForegroundColor Cyan
-Write-Host "  $ProcessName.exe - BACKGROUND PERFORMANCE PROFILER (v2.3 - ZERO-WMI)" -ForegroundColor Cyan
+Write-Host "  $ProcessName.exe - BACKGROUND PERFORMANCE PROFILER (v2.4 - ZERO-WMI)" -ForegroundColor Cyan
 Write-Host "================================================================================" -ForegroundColor Cyan
 Write-Host "  Output Dir      : $LogDir"
 if (-not [string]::IsNullOrWhiteSpace($Label)) {
@@ -461,7 +547,7 @@ if ($AppLogTailed) {
 } else {
     Write-Host "  App Log (tail)  : disabled"
 }
-Write-Host "  Warm-up         : ${WarmupMinutes} min (excluded from leak baseline / trend)"
+Write-Host "  Warm-up         : ${WarmupMinutes} min (excluded; baseline = quietest 10-min window after it)"
 Write-Host "  Interval        : every ${IntervalSeconds}s | Logical Cores: $LogicalCores"
 if ($DurationMinutes -gt 0) {
     Write-Host "  Duration        : $DurationMinutes min"
@@ -470,7 +556,7 @@ Write-Host "  Stop            : Press [Ctrl + C] to stop and generate the summar
 Write-Host "================================================================================" -ForegroundColor Cyan
 Write-Host ""
 
-Write-EventLogMessage "Started diagnostic session v2.3 (Zero-WMI) for process '$ProcessName' (Interval: ${IntervalSeconds}s, warm-up: ${WarmupMinutes} min)."
+Write-EventLogMessage "Started diagnostic session v2.4 (Zero-WMI) for process '$ProcessName' (Interval: ${IntervalSeconds}s, warm-up: ${WarmupMinutes} min, baseline: quietest 10-min window after warm-up)."
 if (-not [string]::IsNullOrWhiteSpace($Label)) {
     Write-EventLogMessage "Scenario label: $Label"
 }
@@ -851,25 +937,33 @@ try {
     $HandlesDelta = $SafeLastHandles - $SafeFirstHandles
     if ($MinRamMB -eq [double]::MaxValue) { $MinRamMB = 0.0 }
 
-    # Warm-up aware baseline + trend analysis.
-    # Baseline = median of the first BaselineWindowMin minutes AFTER warm-up (robust against a single
-    # low outlier sample), fallback = median of all post-warm-up samples.
+    # Warm-up aware resting baseline + trend analysis (v2.4).
+    # Baseline = MEDIAN of the QUIETEST 10-minute window after warm-up. The first 10 minutes after
+    # warm-up are deliberately NOT the reference: a post-launch handle ratchet, a profile apply or
+    # provider-host churn can still sit there, and then "growth vs baseline" is pure noise.
     $WarmupSec = [Math]::Max(0, $WarmupMinutes * 60)
     $PostRows = @($Samples | Where-Object { $_.Elapsed_Sec -ge $WarmupSec })
     if ($PostRows.Count -lt 3) { $PostRows = @($Samples) }
 
-    $BaselineWindowRows = @($PostRows | Where-Object { $_.Elapsed_Sec -lt ($WarmupSec + 600) })
-    if ($BaselineWindowRows.Count -lt 3) { $BaselineWindowRows = $PostRows }
+    $HandleResting = Get-RestingBaseline -Rows $PostRows -Field "Handles"
+    $RamResting = Get-RestingBaseline -Rows $PostRows -Field "RamPrivate"
+    $HandleBaseline = [double]$HandleResting.Median
+    $RamBaseline = [double]$RamResting.Median
 
-    $HandleBaseline = [double](Get-MedianValue -Rows $BaselineWindowRows -Field "Handles")
-    $RamBaseline = [double](Get-MedianValue -Rows $BaselineWindowRows -Field "RamPrivate")
+    # First 10 minutes after warm-up, reported only to show how much the process was still settling.
+    $FirstWindowRows = @($PostRows | Where-Object { $_.Elapsed_Sec -lt ($WarmupSec + 600) })
+    if ($FirstWindowRows.Count -lt 3) { $FirstWindowRows = $PostRows }
+    $HandleFirstWindow = [double](Get-MedianValue -Rows $FirstWindowRows -Field "Handles")
+    $HandleSettling = $HandleFirstWindow - $HandleBaseline
+
     $MinHandleRow = $null
     foreach ($row in $PostRows) {
         if ($null -eq $MinHandleRow -or $row.Handles -lt $MinHandleRow.Handles) { $MinHandleRow = $row }
     }
     $HandleMinPost = if ($null -ne $MinHandleRow) { $MinHandleRow.Handles } else { $SafeFirstHandles }
     $HandleMinPostAt = if ($null -ne $MinHandleRow) { $MinHandleRow.Timestamp.Substring(11) } else { "-" }
-    $WarmupEndAt = if ($BaselineWindowRows.Count -gt 0) { $BaselineWindowRows[0].Timestamp.Substring(11) } else { "-" }
+    $HandleRestingAt = Format-RestingWindow -Resting $HandleResting
+    $RamRestingAt = Format-RestingWindow -Resting $RamResting
     $HandleGrowthFromBaseline = if ($PostRows.Count -gt 0) { $PostRows[$PostRows.Count - 1].Handles - $HandleBaseline } else { 0.0 }
     $RamGrowthFromBaseline = if ($PostRows.Count -gt 0) { $PostRows[$PostRows.Count - 1].RamPrivate - $RamBaseline } else { 0.0 }
 
@@ -947,7 +1041,7 @@ try {
 
     $Reasons = New-Object System.Collections.Generic.List[string]
     if ($RamGrowthFromBaseline -gt 50) {
-        $Reasons.Add(("private RAM grew {0} MB above the post-warm-up baseline" -f (Format-Num $RamGrowthFromBaseline 2)))
+        $Reasons.Add(("private RAM grew {0} MB above the resting baseline" -f (Format-Num $RamGrowthFromBaseline 2)))
     }
     if ($GdiEnd - $GdiStart -gt 50) {
         $Reasons.Add(("GDI handles grew {0}" -f ([int]($GdiEnd - $GdiStart))))
@@ -992,9 +1086,12 @@ try {
     # Per-type handle diff from handle.exe snapshots.
     $HandleTypeLines = New-Object System.Collections.Generic.List[string]
     if ($HandleSnapshots.Count -gt 0) {
+        # v2.4: baseline snapshot = the first snapshot inside the quietest handle window, so the
+        # per-type diff spans the resting state instead of a burst (fallback: first after warm-up).
         $snapBase = $HandleSnapshots[0]
+        $snapTarget = if ($null -ne $HandleResting.StartRow) { [double]$HandleResting.StartRow.Elapsed_Sec } else { $WarmupSec }
         foreach ($snap in $HandleSnapshots) {
-            if ($snap.Elapsed -ge $WarmupSec) { $snapBase = $snap; break }
+            if ([double]$snap.Elapsed -ge $snapTarget) { $snapBase = $snap; break }
         }
         $snapLast = $HandleSnapshots[$HandleSnapshots.Count - 1]
         $typeNames = @($snapBase.Counts.Keys + $snapLast.Counts.Keys | Sort-Object -Unique)
@@ -1015,7 +1112,7 @@ try {
         }
         $gainers = @($typeDeltas | Where-Object { $_.Delta -gt 0 } | Sort-Object Delta -Descending | Select-Object -First 8)
         $losers = @($typeDeltas | Where-Object { $_.Delta -lt 0 } | Sort-Object Delta | Select-Object -First 4)
-        $HandleTypeLines.Add(("     snapshots: {0} (baseline {1} @ t+{2}s, last {3} @ t+{4}s)" -f $HandleSnapshots.Count, $snapBase.Timestamp.Substring(11), [int]$snapBase.Elapsed, $snapLast.Timestamp.Substring(11), [int]$snapLast.Elapsed))
+        $HandleTypeLines.Add(("     snapshots: {0} (baseline {1} @ t+{2}s in the quietest window, last {3} @ t+{4}s)" -f $HandleSnapshots.Count, $snapBase.Timestamp.Substring(11), [int]$snapBase.Elapsed, $snapLast.Timestamp.Substring(11), [int]$snapLast.Elapsed))
         if ($snapBase.Total -ge 0 -and $snapLast.Total -ge 0) {
             $HandleTypeLines.Add(("     handle.exe total: {0} -> {1} ({2:+#;-#;0})" -f $snapBase.Total, $snapLast.Total, ($snapLast.Total - $snapBase.Total)))
         }
@@ -1042,7 +1139,7 @@ try {
 
     $SummaryReport = @"
 ================================================================================
-  DIAGNOSTIC PERFORMANCE REPORT v2.3 - $ProcessName.exe
+  DIAGNOSTIC PERFORMANCE REPORT v2.4 - $ProcessName.exe
 ================================================================================
   Start Time       : $($StartTime.ToString("yyyy-MM-dd HH:mm:ss"))
   End Time         : $($EndTime.ToString("yyyy-MM-dd HH:mm:ss"))
@@ -1054,7 +1151,7 @@ try {
   Event Log        : $EventLogPath
   Marker File      : $MarkerFile
   App Log (tailed) : $(if ($AppLogTailed) { $AppLogPath } else { "disabled" })
-  Warm-up Baseline : $WarmupMinutes min (samples excluded from leak baseline)
+  Warm-up Window   : $WarmupMinutes min (excluded; baseline = quietest 10-min window after it)
 ================================================================================
 
 1. CPU UTILIZATION ($ProcessName.exe)
@@ -1069,10 +1166,11 @@ try {
    - Final Private RAM             : $([Math]::Round($SafeLastRam, 2).ToString($Inv)) MB
    - Min / Max Private RAM         : $([Math]::Round($MinRamMB, 2).ToString($Inv)) MB / $([Math]::Round($MaxRamMB, 2).ToString($Inv)) MB
    - Net Memory Delta              : $(if ($RamDeltaMB -ge 0) {"+"})$([Math]::Round($RamDeltaMB, 2).ToString($Inv)) MB
-   - RAM baseline after warm-up    : $([Math]::Round($RamBaseline, 2).ToString($Inv)) MB (median, from $WarmupEndAt)
+   - RAM baseline (resting)        : $([Math]::Round($RamBaseline, 2).ToString($Inv)) MB (resting window: $RamRestingAt)
    - RAM growth vs baseline        : $(if ($RamGrowthFromBaseline -ge 0) {"+"})$([Math]::Round($RamGrowthFromBaseline, 2).ToString($Inv)) MB
    - Handles Start -> End          : $SafeFirstHandles -> $SafeLastHandles (Delta: $(if ($HandlesDelta -ge 0) {"+"})$HandlesDelta, Max: $MaxHandles)
-   - Handles baseline (post warmup): $([int]$HandleBaseline) (median of first 10 min after warm-up; min seen: $HandleMinPost @ $HandleMinPostAt)
+   - Handles baseline (resting)    : $([int]$HandleBaseline) (resting window: $HandleRestingAt; min seen: $HandleMinPost @ $HandleMinPostAt)
+   - Settling burst vs baseline    : first window median $([int]$HandleFirstWindow) ($(if ($HandleSettling -ge 0) {"+"})$([int]$HandleSettling) above resting)
    - Handles growth vs baseline    : $(if ($HandleGrowthFromBaseline -ge 0) {"+"})$([int]$HandleGrowthFromBaseline)
    - Handle trend (all / last 30m) : $([Math]::Round($SlopeAllPerMin, 2).ToString($Inv)) / $([Math]::Round($SlopeLast30PerMin, 2).ToString($Inv)) per minute
    - Sustained rise (full windows): $LongestRiseWindows consecutive 10-min windows with >= +10 handles

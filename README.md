@@ -84,11 +84,11 @@ The script generates version metadata from `version.json`, builds the solution a
 
 ## Performance & soak-test profiler
 
-For long-term stability testing or for reporting resource issues on other Aurora models (R5–R8), the repository includes a standalone, read-only, zero-WMI PowerShell profiler (`v2.3`) in `tools/AWR7Plus-PERFMONITOR.ps1`.
+For long-term stability testing or for reporting resource issues on other Aurora models (R5–R8), the repository includes a standalone, read-only, zero-WMI PowerShell profiler (`v2.4`) in `tools/AWR7Plus-PERFMONITOR.ps1`.
 
 It self-elevates, runs at `BelowNormal` priority and reads native Win32 counters (`GetProcessIoCounters`, `GetGuiResources`) without issuing any WMI/CIM query in the sampling loop, so it never adds `WmiPrvSE.exe` load of its own. Each sample records CPU (single-core and all-core), Private RAM, Working Set, OS/GDI/USER handles, thread count, disk I/O (ops/s and KB/s) and every `WmiPrvSE.exe` instance into a culture-invariant CSV, alongside a plain-text summary report.
 
-Leak attribution is warm-up aware: the baseline is the median of the first 10 minutes *after* the warm-up window, growth is expressed as a handles/min regression, the summary reports the longest run of consecutive 10-minute windows that grew, and a step detector reports jumps of ≥ 15 handles per sample together with the application log line captured next to it. Annotations appended to `markers.txt`, plus every new non-`Hardware` line from `awr7plus_YYYYMMDD.log`, are merged into the CSV `Marker` column and the event log; sampling gaps (system suspend/resume) are flagged as warnings.
+Leak attribution is warm-up aware and burst-tolerant: the reference level is the median of the *quietest* 10-minute window measured after the warm-up, so a post-launch handle ratchet, a profile apply or `WmiPrvSE.exe` churn can never define the baseline — the summary still reports how far the first window sat above that resting level. Growth is expressed as a handles/min regression, the summary reports the longest run of consecutive 10-minute windows that grew, and a step detector reports jumps of ≥ 15 handles per sample together with the application log line captured next to it. Annotations appended to `markers.txt`, plus every new non-`Hardware` line from `awr7plus_YYYYMMDD.log`, are merged into the CSV `Marker` column and the event log; sampling gaps (system suspend/resume) are flagged as warnings.
 
 Per-type handle attribution is optional and uses Sysinternals **handle.exe**. AWR7+ does not bundle or redistribute it — the Sysinternals license terms do not permit publishing the software for others to copy or transferring it to a third party. Download it yourself from <https://learn.microsoft.com/sysinternals/downloads/handle> and place `handle.exe` in `tools\handle\` (or add it to `PATH`); the profiler picks it up automatically. Without it, everything except the `HANDLE TYPES` table still works.
 
@@ -96,8 +96,8 @@ Per-type handle attribution is optional and uses Sysinternals **handle.exe**. AW
 # Default: 5-second sampling, runs until Ctrl+C, logs to tools\diag_logs
 .\tools\AWR7Plus-PERFMONITOR.ps1
 
-# 4-hour idle soak (no UI interaction) with per-type handle snapshots every minute
-.\tools\AWR7Plus-PERFMONITOR.ps1 -Label A1-idle -DurationMinutes 240 -WarmupMinutes 20 -HandleSnapshotSec 60
+# 4-hour soak with per-type handle snapshots every minute (the warm-up only skips the launch burst)
+.\tools\AWR7Plus-PERFMONITOR.ps1 -Label A1-idle -DurationMinutes 240 -HandleSnapshotSec 60
 
 # Timestamp an action from a second terminal (enters the CSV Marker column)
 "switch -> SENSORS" | Add-Content -LiteralPath .\tools\diag_logs\markers.txt -Encoding UTF8
