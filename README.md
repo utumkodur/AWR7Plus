@@ -84,19 +84,26 @@ The script generates version metadata from `version.json`, builds the solution a
 
 ## Performance & soak-test profiler
 
-For long-term stability testing or reporting resource issues on different Aurora models (R5–R8), the repository includes a standalone, zero-WMI PowerShell profiler (`v2.2`) in `tools/AWR7Plus-PerfMonitor.ps1`.
+For long-term stability testing or for reporting resource issues on other Aurora models (R5–R8), the repository includes a standalone, read-only, zero-WMI PowerShell profiler (`v2.3`) in `tools/AWR7Plus-PERFMONITOR.ps1`.
 
-It runs at `BelowNormal` priority, queries native Win32 process counters (`GetProcessIoCounters`) without adding background `WmiPrvSE.exe` load, and records CPU, Private RAM, OS handles, thread counts, disk I/O (ops/s and KB/s), and WMI provider host activity to CSV alongside a plain-text summary report:
+It self-elevates, runs at `BelowNormal` priority and reads native Win32 counters (`GetProcessIoCounters`, `GetGuiResources`) without issuing any WMI/CIM query in the sampling loop, so it never adds `WmiPrvSE.exe` load of its own. Each sample records CPU (single-core and all-core), Private RAM, Working Set, OS/GDI/USER handles, thread count, disk I/O (ops/s and KB/s) and every `WmiPrvSE.exe` instance into a culture-invariant CSV, alongside a plain-text summary report.
+
+Leak attribution is warm-up aware: the baseline is the median of the first 10 minutes *after* the warm-up window, growth is expressed as a handles/min regression, the summary reports the longest run of consecutive 10-minute windows that grew, and a step detector reports jumps of ≥ 15 handles per sample together with the application log line captured next to it. Annotations appended to `markers.txt`, plus every new non-`Hardware` line from `awr7plus_YYYYMMDD.log`, are merged into the CSV `Marker` column and the event log; sampling gaps (system suspend/resume) are flagged as warnings.
+
+Per-type handle attribution is optional and uses Sysinternals **handle.exe**. AWR7+ does not bundle or redistribute it — the Sysinternals license terms do not permit publishing the software for others to copy or transferring it to a third party. Download it yourself from <https://learn.microsoft.com/sysinternals/downloads/handle> and place `handle.exe` in `tools\handle\` (or add it to `PATH`); the profiler picks it up automatically. Without it, everything except the `HANDLE TYPES` table still works.
 
 ```powershell
-# Run with default 5-second sampling (press Ctrl+C to stop and save summary)
-.\tools\AWR7Plus-PerfMonitor.ps1
+# Default: 5-second sampling, runs until Ctrl+C, logs to tools\diag_logs
+.\tools\AWR7Plus-PERFMONITOR.ps1
 
-# Optional: custom interval (2s) and fixed 60-minute soak test
-.\tools\AWR7Plus-PerfMonitor.ps1 -IntervalSeconds 2 -DurationMinutes 60
+# 4-hour idle soak (no UI interaction) with per-type handle snapshots every minute
+.\tools\AWR7Plus-PERFMONITOR.ps1 -Label A1-idle -DurationMinutes 240 -WarmupMinutes 20 -HandleSnapshotSec 60
+
+# Timestamp an action from a second terminal (enters the CSV Marker column)
+"switch -> SENSORS" | Add-Content -LiteralPath .\tools\diag_logs\markers.txt -Encoding UTF8
 ```
 
-Logs are saved to `tools\diag_logs\` by default (or a custom directory via `-LogDir`) and can be attached directly to a GitHub issue.
+Each session writes `AWR7Plus_Perf_*.csv`, `AWR7Plus_Handles_*.csv` (per-type snapshots), `AWR7Plus_Events_*.log` and `AWR7Plus_Summary_*.txt` to `tools\diag_logs\` (or `-LogDir`). The folder is git-ignored, so the logs stay local and can be attached directly to a GitHub issue. Stop the session with `Ctrl+C` — that finalizes the summary report; closing the console window with `X` keeps the raw CSVs (flushed every ~30 s) but skips the report. If script execution is blocked by policy, start it with `powershell -ExecutionPolicy Bypass -File .\tools\AWR7Plus-PERFMONITOR.ps1`.
 
 ## Verified build
 

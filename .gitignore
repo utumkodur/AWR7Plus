@@ -42,8 +42,9 @@ RESUME.md
 nul
 scratchpad/
 
-# Performance profiler local output
+# Performance profiler local output and 3rd party tools
 tools/diag_logs/
+tools/handle/
 
 # AUDIT FILES
 AUDIT_REPORT.md
