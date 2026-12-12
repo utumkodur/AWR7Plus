@@ -53,6 +53,8 @@ Captures of the most recent release:
 
 ![TUNING / OC controls](docs/screenshots/tuning.png)
 
+![CPU TEST](docs/screenshots/test.png)
+
 ![Sensors and telemetry — invariant formatting and per-row tooltips](docs/screenshots/sensors.png)
 
 ![MISC and system details — subsystem COPY and AUTO-SCROLL console](docs/screenshots/misc.png)
