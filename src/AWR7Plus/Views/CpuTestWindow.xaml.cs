@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Input;
 using AWR7Plus.Models;
@@ -23,6 +24,10 @@ namespace AWR7Plus.Views
 
         private readonly CpuTestViewModel _viewModel;
 
+        private bool _appShuttingDown;
+        private EventHandler _dispatcherShutdownStarted;
+        private DependencyPropertyChangedEventHandler _ownerIsVisibleChanged;
+
         public CpuTestWindow(CpuTestViewModel viewModel)
         {
             InitializeComponent();
@@ -34,10 +39,25 @@ namespace AWR7Plus.Views
             Loaded += (_, _) => ApplyRootScale(ActualWidth, ActualHeight);
             SizeChanged += (_, e) => ApplyRootScale(e.NewSize.Width, e.NewSize.Height);
             Closed += CpuTestWindow_Closed;
+            IsVisibleChanged += CpuTestWindow_IsVisibleChanged;
+
+            _dispatcherShutdownStarted = (_, _) => _appShuttingDown = true;
+            Dispatcher.ShutdownStarted += _dispatcherShutdownStarted;
+            _ownerIsVisibleChanged = (_, _) => SyncVisibilityWithOwner();
         }
 
         private void CpuTestWindow_Closed(object sender, EventArgs e)
         {
+            IsVisibleChanged -= CpuTestWindow_IsVisibleChanged;
+            if (_ownerIsVisibleChanged != null && Owner != null)
+            {
+                Owner.IsVisibleChanged -= _ownerIsVisibleChanged;
+            }
+            if (_dispatcherShutdownStarted != null)
+            {
+                Dispatcher.ShutdownStarted -= _dispatcherShutdownStarted;
+                _dispatcherShutdownStarted = null;
+            }
             Closed -= CpuTestWindow_Closed;
             _viewModel.Dispose();
         }
@@ -46,6 +66,38 @@ namespace AWR7Plus.Views
         {
             if (_viewModel.IsRunning) return; // do not close during active test
             Close();
+        }
+
+        private void CpuTestWindow_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+        {
+            if (_appShuttingDown) return;
+            if (Owner == null) return;
+
+            if (_ownerIsVisibleChanged == null)
+                _ownerIsVisibleChanged = (_, _) => SyncVisibilityWithOwner();
+
+            Owner.IsVisibleChanged -= _ownerIsVisibleChanged;
+            Owner.IsVisibleChanged += _ownerIsVisibleChanged;
+
+            if ((bool)e.NewValue)
+            {
+                SyncVisibilityWithOwner();
+            }
+        }
+
+        private void SyncVisibilityWithOwner()
+        {
+            if (_appShuttingDown) return;
+            if (Owner == null) return;
+
+            if (Owner.IsVisible && !IsVisible)
+            {
+                Show();
+            }
+            else if (!Owner.IsVisible && IsVisible)
+            {
+                Hide();
+            }
         }
 
         /// <summary>
@@ -85,6 +137,17 @@ namespace AWR7Plus.Views
 
             RootScale.ScaleX = scale;
             RootScale.ScaleY = scale;
+        }
+
+        protected override void OnClosing(CancelEventArgs e)
+        {
+            if (_viewModel.IsRunning && !_appShuttingDown)
+            {
+                e.Cancel = true;
+                return;
+            }
+
+            base.OnClosing(e);
         }
 
         protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)

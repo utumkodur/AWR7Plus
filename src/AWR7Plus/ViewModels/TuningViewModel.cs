@@ -40,6 +40,7 @@ namespace AWR7Plus.ViewModels
         private readonly AppSettings _settings;
         private readonly string _appDirectory;
         private readonly DispatcherTimer _timer;
+        private CpuTestWindow _cpuTestWindow;
 
         // ---- PawnIO master switch state ----------------------------------------------------
         private bool _pawnIoEnabled;
@@ -1032,12 +1033,29 @@ namespace AWR7Plus.ViewModels
         {
             try
             {
+                if (_cpuTestWindow != null && _cpuTestWindow.IsLoaded)
+                {
+                    if (_cpuTestWindow.WindowState == WindowState.Minimized)
+                    {
+                        _cpuTestWindow.WindowState = WindowState.Normal;
+                    }
+                    _cpuTestWindow.Activate();
+                    return;
+                }
+
+                if (_cpuTestWindow != null)
+                {
+                    _cpuTestWindow = null;
+                }
+
                 var pawn = _pawnIo as PawnIoOcService;
                 var telemetry = new CpuTestTelemetrySource(pawn);
                 var store = new CpuTestResultStore(_appDirectory);
                 var engine = new CpuStressEngine(telemetry, _log);
                 var vm = new CpuTestViewModel(engine, store, pawn, _log);
                 var window = new CpuTestWindow(vm);
+
+                window.Topmost = true;
 
                 // Set owner and center if possible
                 var owner = Application.Current?.MainWindow;
@@ -1051,7 +1069,16 @@ namespace AWR7Plus.ViewModels
                     window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
                 }
 
-                window.ShowDialog();
+                _cpuTestWindow = window;
+                _cpuTestWindow.Closed += (_, _) =>
+                {
+                    if (ReferenceEquals(_cpuTestWindow, window))
+                    {
+                        _cpuTestWindow = null;
+                    }
+                };
+
+                window.Show();
             }
             catch (Exception ex)
             {

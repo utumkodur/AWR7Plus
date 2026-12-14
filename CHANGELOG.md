@@ -2,6 +2,18 @@
 
 All notable changes to AWR7+ are documented here. Versions are generated from `version.json` by `bump-version.ps1`.
 
+## [4.0.9] - 2026-12-14
+
+### Changed
+
+- **CPU TEST - non-modal window** - the CPU TEST window now opens modeless (`Show()` instead of `ShowDialog()`), so the main AWR7+ window remains usable and tabs can be switched while a test is running.
+- **CPU TEST - always on top, single instance** - the CPU TEST window stays on top (`Topmost`), and clicking `CPU TEST` again reactivates the existing window instead of opening another copy.
+- **CPU TEST - follows main window visibility** - when the main window is hidden to the tray, the CPU TEST window is hidden as well; when the main window is restored, the CPU TEST window is restored with it.
+
+### Fixed
+
+- **CPU TEST - safe close while running** - closing the CPU TEST window during an active test (Alt+F4 / system close) is cancelled, while the application shutdown path can still close it cleanly.
+
 ## [4.0.8] - 2026-12-11
 
 ### Fixed
