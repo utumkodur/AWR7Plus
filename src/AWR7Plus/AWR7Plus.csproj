@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>disable</ImplicitUsings>
@@ -12,9 +12,9 @@
     <AssemblyTitle>AWR7+</AssemblyTitle>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Resources\AppIcon.ico</ApplicationIcon>
-    <Version>4.0.9</Version>
-    <AssemblyVersion>4.0.9.0</AssemblyVersion>
-    <FileVersion>4.0.9.0</FileVersion>
+    <Version>4.0.10</Version>
+    <AssemblyVersion>4.0.10.0</AssemblyVersion>
+    <FileVersion>4.0.10.0</FileVersion>
     <Authors>utumkodur</Authors>
     <Company>Independent Open-Source Project</Company>
     <Product>AWR7+</Product>

@@ -2,7 +2,7 @@ AWR7+ is an independent, 100% driverless hardware control utility for the Dell A
 
 > **This project is not affiliated with, endorsed by, or connected to Dell Inc. or Alienware. Hardware control is performed via standard Windows WMI/ACPI interfaces. Use at your own risk.**
 
-Current release: **v4.0.9**.
+Current release: **v4.0.10**.
 
 ## Main Features
 
@@ -80,7 +80,7 @@ Build from source with:
 .\build.ps1
 ```
 
-The script generates version metadata from `version.json`, builds the solution and publishes to `publish\`. Set `AWR7PLUS_DOTNET` if the .NET 8 SDK is not on `PATH`.
+The script generates version metadata from `version.json`, builds the solution and publishes to `publish\`. Set `AWR7PLUS_DOTNET` if the .NET 10 SDK is not on `PATH`.
 
 ## Performance & soak-test profiler
 

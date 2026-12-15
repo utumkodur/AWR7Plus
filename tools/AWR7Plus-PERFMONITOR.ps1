@@ -243,7 +243,7 @@ function Resolve-AppLogPath {
     if (-not [string]::IsNullOrWhiteSpace($PSScriptRoot)) {
         $parent = Split-Path $PSScriptRoot -Parent
         if ($parent) {
-            $dirs.Add((Join-Path $parent "src\AWR7Plus\bin\Release\net8.0-windows\win-x64\logs"))
+            $dirs.Add((Join-Path $parent "src\AWR7Plus\bin\Release\net10.0-windows\win-x64\logs"))
             $dirs.Add((Join-Path $parent "logs"))
         }
     }

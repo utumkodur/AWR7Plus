@@ -2,7 +2,7 @@
 
 ## 1. Project Overview & Architecture
 
-- AWR7+ is an **independent, 100% driverless Windows desktop utility** (C# / .NET 8 / WPF, with WinForms interop) for the **Dell / Alienware Aurora R7** (`DELL SHADOWCAT`, `ACPI\PNP0C14\AWCC_0`).
+- AWR7+ is an **independent, 100% driverless Windows desktop utility** (C# / .NET 10 / WPF, with WinForms interop) for the **Dell / Alienware Aurora R7** (`DELL SHADOWCAT`, `ACPI\PNP0C14\AWCC_0`).
 - Hardware access goes through **`Microsoft.Management.Infrastructure` (`CimSession`)**: `root\WMI` → `AWCCWmiMethodFunction` for ACPI/WMI control, and `root\cimv2` → `Win32_PhysicalMemory` for SMBIOS RAM telemetry. NVMe/drive temperatures use the **Windows Storage API** (`IOCTL_STORAGE_QUERY_PROPERTY`).
 - **Strict rule:** Never introduce third-party `Ring0` kernel drivers (`WinRing0`, `HwAcc`, `InpOutx64`) or any other kernel driver. Keep the utility entirely user-mode and HVCI/anti-cheat compatible.
 - Not affiliated with, endorsed by, or connected to Dell Inc. or Alienware. Keep the non-affiliation disclaimer in user-facing text.
@@ -26,7 +26,7 @@
 
 ## 4. Build, Release & Verification Commands
 
-- When invoking `dotnet`, always check `PATH` **and** standard Windows locations such as `C:\Program Files\dotnet\dotnet.exe`, plus any private SDK supplied via `AWR7PLUS_DOTNET`. Use a .NET 8 SDK for `net8.0-windows`.
+- When invoking `dotnet`, always check `PATH` **and** standard Windows locations such as `C:\Program Files\dotnet\dotnet.exe`, plus any private SDK supplied via `AWR7PLUS_DOTNET`. Use a .NET 10 SDK for `net10.0-windows`.
 - Build and publish the `win-x64`, self-contained, single-file release into `publish/`:
 
   ```powershell

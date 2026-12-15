@@ -16,7 +16,7 @@
 
 ## 1. Project Overview & Architecture
 
-- **AWR7+** is an independent, **100% driverless Windows desktop utility** (C# / .NET 8 / WPF with WinForms tray interop) for the **Dell / Alienware Aurora R7** (`DELL SHADOWCAT`, `ACPI\PNP0C14\AWCC_0`).
+- **AWR7+** is an independent, **100% driverless Windows desktop utility** (C# / .NET 10 / WPF with WinForms tray interop) for the **Dell / Alienware Aurora R7** (`DELL SHADOWCAT`, `ACPI\PNP0C14\AWCC_0`).
 - **Default driverless architecture:** Core modules (`LEDS`, `THERMALS`, `SENSORS`, `MISC`) run **100% in user-mode** via `Microsoft.Management.Infrastructure` (`CimSession`) WMI/ACPI, vendor user-mode GPU APIs (`NVML` -> `NVAPI` -> `AMD ADL`), `pdh.dll` / `kernel32` / `powrprof`, and Windows Storage IOCTLs (`IOCTL_STORAGE_QUERY_PROPERTY`).
 - **Strict zero-driver rule:** Never introduce `Ring0` kernel drivers (`WinRing0`, `HwAcc`, `InpOutx64`) or any kernel driver into core features. Keep the default application HVCI and anti-cheat compatible.
 - **Non-affiliation:** Not affiliated with, endorsed by, or connected to Dell Inc., Alienware, or Intel. Preserve the non-affiliation disclaimer in all user-facing views (`MiscView`, `InfoDialogWindow`, documentation).
@@ -74,7 +74,7 @@ To prevent context bloat, load **only** the files belonging to the active featur
 ## 4. C# / WPF Coding Standards & Git Hygiene
 
 - **C# & WPF Standards:**
-  - Target `.NET 8` (`net8.0-windows`, x64) with `<Nullable>enable</Nullable>`, file-scoped namespaces, and culture-invariant formatting (`CultureInfo.InvariantCulture`) for telemetry strings and exports.
+  - Target `.NET 10` (`net10.0-windows`, x64) with `<Nullable>enable</Nullable>`, file-scoped namespaces, and culture-invariant formatting (`CultureInfo.InvariantCulture`) for telemetry strings and exports.
   - **Strict MVVM:** Keep `.xaml.cs` code-behind minimal (window setup, Win32 hooks, `PowerModeChanged`). Never place WMI calls, thermal math, or business logic in Views.
   - Marshal all background polling updates onto the WPF `Dispatcher` via `UiDispatcher`. Respect compositor efficiency (18 FPS capped animations, frozen resources).
   - Deterministically dispose all native handles, `CimSession` instances, PDH queries, and timers.
@@ -86,7 +86,7 @@ To prevent context bloat, load **only** the files belonging to the active featur
 
 ## 5. Build, Test & Release Commands
 
-- **SDK Resolution:** Check `PATH`, `C:\Program Files\dotnet\dotnet.exe`, and `AWR7PLUS_DOTNET` for a .NET 8 SDK.
+- **SDK Resolution:** Check `PATH`, `C:\Program Files\dotnet\dotnet.exe`, and `AWR7PLUS_DOTNET` for a .NET 10 SDK.
 - **Standard Build & Publish:** Use `.\build.ps1` or run directly:
   ```powershell
   dotnet build .\AWR7Plus.sln -c Release

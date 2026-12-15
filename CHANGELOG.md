@@ -2,6 +2,20 @@
 
 All notable changes to AWR7+ are documented here. Versions are generated from `version.json` by `bump-version.ps1`.
 
+## [4.0.10] - 2026-12-15
+
+### Changed
+
+- **Runtime / tooling** — migrated the solution target framework from `.NET 8` (`net8.0-windows`) to `.NET 10` LTS (`net10.0-windows`) for both `AWR7Plus` and `AWR7Plus.Tests`.
+- **Docs / tooling references** — updated `AGENTS.md`, `.github/copilot-instructions.md`, `README.md`, and `tools/AWR7Plus-PERFMONITOR.ps1` to reference .NET 10 / `net10.0-windows`.
+
+### Verification
+
+- .NET 10 Release build: **0 errors**, 8 pre-existing warnings (unused-field warnings in `TuningViewModel` / `PawnIoMsrTransport`; unchanged by this migration).
+- Tests: **421 passed, 0 failed**.
+- Published single-file `AWR7Plus.exe` reports `FileVersion 4.0.10.0`.
+
+
 ## [4.0.9] - 2026-12-14
 
 ### Changed
@@ -561,3 +575,4 @@ Clean .NET 8 Release build with **0 errors, 0 warnings**; published single-file 
 - **v3.2.0** — AWR7+ rebranding, MIT/open-source cleanup, tab guard and profile/SENSORS fixes.
 - **v3.1.1** — Restored pump strip, removed WHEA from SENSORS and tightened the tab guard.
 - **v3.1** — Versioning system, header contrast, guarded tab switching, cyan factory LED profile, faster SENSORS refresh, BIOS AUTO button and reversible pump card.
+
