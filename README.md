@@ -2,7 +2,7 @@ AWR7+ is an independent, 100% driverless hardware control utility for the Dell A
 
 > **This project is not affiliated with, endorsed by, or connected to Dell Inc. or Alienware. Hardware control is performed via standard Windows WMI/ACPI interfaces. Use at your own risk.**
 
-Current release: **v4.0.10**.
+Current release: **v4.0.11**.
 
 ## Main Features
 
@@ -104,6 +104,8 @@ Per-type handle attribution is optional and uses Sysinternals **handle.exe**. AW
 ```
 
 Each session writes `AWR7Plus_Perf_*.csv`, `AWR7Plus_Handles_*.csv` (per-type snapshots), `AWR7Plus_Events_*.log` and `AWR7Plus_Summary_*.txt` to `tools\diag_logs\` (or `-LogDir`). The folder is git-ignored, so the logs stay local and can be attached directly to a GitHub issue. Stop the session with `Ctrl+C` — that finalizes the summary report; closing the console window with `X` keeps the raw CSVs (flushed every ~30 s) but skips the report. If script execution is blocked by policy, start it with `powershell -ExecutionPolicy Bypass -File .\tools\AWR7Plus-PERFMONITOR.ps1`.
+
+For reproducing and verifying specific handle leaks (e.g., the SENSORS view-recreation leak), the repository also includes a dedicated reproduction script: `tools/AWR7Plus-HandleLeakRepro.ps1`. This script automates the detection of handle growth by snapshotting handle types and generating a detailed report, allowing for precise regression testing of fixes.
 
 ## Verified build
 
