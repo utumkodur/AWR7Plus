@@ -93,6 +93,8 @@ namespace AWR7Plus.Services
         bool Frozen { get; set; }
         DateTime LastRefresh { get; }
         string FanGroupToolTip { get; }
+        /// <summary>True when all hardware probes have completed successfully and the view is ready for display.</summary>
+        bool IsViewReady { get; set; }
         /// <summary>Static SMBIOS memory summary, queried once at startup and cached.</summary>
         string MemorySummaryText { get; }
         void Refresh(bool force = false);

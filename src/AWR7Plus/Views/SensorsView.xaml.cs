@@ -33,6 +33,8 @@ namespace AWR7Plus.Views
                 {
                     SensorList.ItemsSource = vm.GroupedRows;
                     vm.RefreshIfActive();
+                    vm._isViewReady = true;
+                    vm.Service.IsViewReady = true;
                 }
                 AttachColumnHooks();
                 AdjustSensorColumnWidth();

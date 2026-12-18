@@ -155,10 +155,13 @@ namespace AWR7Plus.Services
         private int _uiUpdateCount;
         private int _uiUpdateVersion;
 
+        private bool _isViewReady;
         public ObservableCollection<SensorRow> Rows { get; } = new ObservableCollection<SensorRow>();
         public bool Frozen { get; set; }
         public DateTime LastRefresh { get; private set; } = DateTime.Now;
         public string FanGroupToolTip { get; private set; } = string.Empty;
+        /// <summary>True when all hardware probes have completed successfully and the view is ready for display.</summary>
+        public bool IsViewReady { get => _isViewReady; set => _isViewReady = value; }
         public string MemorySummaryText { get; private set; } = "SMBIOS MEMORY: unavailable";
 
         public SensorService(IWmiHardwareService hardware, ILogService log, string appDirectory,
@@ -178,6 +181,7 @@ namespace AWR7Plus.Services
             Directory.CreateDirectory(_reportDirectory);
             _storageReadings = _storage?.Initialize() ?? Array.Empty<StorageTemperatureReading>();
             MemorySummaryText = BuildMemorySummary();
+            _isViewReady = true;
             UiDispatcher.Invoke(() =>
             {
                 EnsureRows();
@@ -313,6 +317,7 @@ namespace AWR7Plus.Services
                 lock (_uiUpdateGate)
                 {
                     if (Volatile.Read(ref _uiUpdateVersion) != version) return;
+                    if (!_isViewReady) return;
                     EnsureRows();
                     var count = Volatile.Read(ref _uiUpdateCount);
                     for (var j = 0; j < count; j++)

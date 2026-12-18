@@ -22,11 +22,18 @@ namespace AWR7Plus.ViewModels
         private bool _busy;
         private bool _refreshQueued;
         private bool _isActive;
+        internal bool _isViewReady;
 
         /// <summary>Background WMI reads only run while the SENSORS tab is visible.</summary>
         public bool IsActive => _isActive;
 
+        /// <summary>True once the view has been fully realized and can safely display sensor data.</summary>
+        public bool IsViewReady => _isViewReady;
+
         public ObservableCollection<SensorRow> Rows => _service.Rows;
+
+        /// <summary>Exposed for view access to signal view readiness.</summary>
+        public ISensorService Service => _service;
 
         /// <summary>
         /// Grouped view created here, before any view exists. Binding the ListView straight to
@@ -64,7 +71,9 @@ namespace AWR7Plus.ViewModels
             if (_isActive) return;
             _isActive = true;
             OnPropertyChanged(nameof(IsActive));
-            if (UiActivity.IsVisible) Refresh();
+            _isViewReady = false;
+            // Do not call Refresh() immediately here to avoid race conditions 
+            // where a background refresh starts before the view is fully realized.
         }
 
         public void Deactivate()
@@ -72,6 +81,8 @@ namespace AWR7Plus.ViewModels
             if (!_isActive) return;
             _isActive = false;
             OnPropertyChanged(nameof(IsActive));
+            _isViewReady = false;
+            _service.IsViewReady = false;
         }
 
         /// <summary>Live column widths, persisted by App when the user resizes a header.</summary>
@@ -89,6 +100,8 @@ namespace AWR7Plus.ViewModels
         /// <summary>Used when the window returns from tray after SENSORS was activated while hidden.</summary>
         public void RefreshIfActive()
         {
+            _isViewReady = true;
+            _service.IsViewReady = true;
             if (_isActive) Refresh(force: true);
         }
 
@@ -150,6 +163,11 @@ namespace AWR7Plus.ViewModels
                     _ = UiDispatcher.InvokeAsync(() =>
                     {
                         _busy = false;
+                        if (!_isActive)
+                        {
+                            _refreshQueued = false;
+                            return;
+                        }
                         RefreshLastRefreshText();
                         if (!_refreshQueued) return;
                         _refreshQueued = false;

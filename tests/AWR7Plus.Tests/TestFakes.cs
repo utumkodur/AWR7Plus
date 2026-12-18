@@ -194,6 +194,8 @@ namespace AWR7Plus.Tests
         public bool Frozen { get; set; }
         public DateTime LastRefresh { get; private set; } = DateTime.Now;
         public string FanGroupToolTip => "FAN GROUPS (fake)";
+        /// <summary>True when all hardware probes have completed successfully and the view is ready for display.</summary>
+        public bool IsViewReady { get; set; } = false;
         public string MemorySummaryText => "SMBIOS MEMORY: fake";
         public void Refresh(bool force = false) { }
         public void ResetStatistics() { }
