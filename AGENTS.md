@@ -95,6 +95,7 @@ To prevent context bloat, load **only** the files belonging to the active featur
   ```
 - **Release Verification:** Before tagging (`v<version>`), verify `0 errors, 0 warnings`, all unit tests pass, UIAutomation checks pass, `FileVersion` matches `version.json`, and `AWR7Plus-v<version>-win-x64.zip` contains **only** `AWR7Plus.exe`, `LICENSE`, and `README.md` at the archive root with SHA256 checksums recorded.
 
-## 6. Performance Profiling (`tools/AWR7Plus-PerfMonitor.ps1`)
+## 6. Performance Profiling & Diagnostics
 
-- Use `.\tools\AWR7Plus-PerfMonitor.ps1` (`-IntervalSeconds`, `-DurationMinutes`, `-LogDir`) for soak/memory/handle audits. It runs at `BelowNormal` priority using native Win32 `GetProcessIoCounters` so it does not skew `WmiPrvSE.exe` metrics.
+- **Soak & Resource Audits:** Use `.\tools\AWR7Plus-PerfMonitor.ps1` (`-IntervalSeconds`, `-DurationMinutes`, `-LogDir`) for soak/memory/handle audits. It runs at `BelowNormal` priority using native Win32 `GetProcessIoCounters` so it does not skew `WmiPrvSE.exe` metrics.
+- **Handle Leak Detection:** Use `.\tools\AWR7Plus-HandleLeakRepro.ps1` to specifically identify and reproduce handle leaks, focusing on `CimSession`, PDH queries, and native Win32 handles that may not be deterministically disposed.
