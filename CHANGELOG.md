@@ -2,6 +2,12 @@
 
 All notable changes to AWR7+ are documented here. Versions are generated from `version.json` by `bump-version.ps1`.
 
+## [4.0.12] - 2026-12-19
+
+### Changed
+- **TUNING — profile export/import** — added functionality to export and import tuning profiles to/from JSON files.
+- **TUNING — UI improvements** — added a new "Apply on startup" checkbox with a cleaner layout and a direct button to open the CPU TEST window.
+
 ## [4.0.11] - 2026-12-18
 
 ### Fixed

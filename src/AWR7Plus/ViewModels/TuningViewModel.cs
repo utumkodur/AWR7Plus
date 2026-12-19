@@ -11,6 +11,9 @@ using System.Windows.Threading;
 using AWR7Plus.Models;
 using AWR7Plus.Services;
 using AWR7Plus.Views;
+using Microsoft.Win32;
+using System.IO;
+using System.Text.Json;
 
 namespace AWR7Plus.ViewModels
 {
@@ -682,7 +685,12 @@ namespace AWR7Plus.ViewModels
             }
         }
 
-        public bool CanDeleteProfile => IsSavedProfile(SelectedProfile);
+        /// <summary>
+        /// True when a valid saved profile is selected and the PawnIO backend is ready.
+        /// False when no profile is selected, the selected name is not found in storage,
+        /// or the backend is not ready (controls are disabled).
+        /// </summary>
+        public bool CanDeleteProfile => ControlsEnabled && !string.IsNullOrWhiteSpace(SelectedProfile) && Profiles.Any(p => string.Equals(p, SelectedProfile, StringComparison.OrdinalIgnoreCase));
 
         private bool _isSettingProfileProgrammatically;
         private string _activeProfileName = NoneProfileName;
@@ -716,6 +724,8 @@ namespace AWR7Plus.ViewModels
         public ICommand DeleteProfileCommand { get; }
         public ICommand AcceptChangesCommand { get; }
         public ICommand DiscardChangesCommand { get; }
+        public ICommand ExportProfileCommand { get; }
+        public ICommand ImportProfileCommand { get; }
 
         /// <summary>Command to open the CPU test window.</summary>
         public ICommand OpenCpuTestCommand { get; private set; }
@@ -748,6 +758,8 @@ namespace AWR7Plus.ViewModels
             DeleteProfileCommand = new RelayCommand(DeleteProfile, () => CanDeleteProfile);
             AcceptChangesCommand = new RelayCommand(AcceptChanges);
             DiscardChangesCommand = new RelayCommand(RejectChanges);
+            ExportProfileCommand = new RelayCommand(ExportProfile);
+            ImportProfileCommand = new RelayCommand(ImportProfile);
 
             // Initialize PawnIO master switch command and state
             TogglePawnIoCommand = new RelayCommand(async () => await SetPawnIoEnabledAsync(!_pawnIoEnabled));
@@ -1623,6 +1635,125 @@ namespace AWR7Plus.ViewModels
             _log?.User($"Tuning profile loaded: {profile.Name}.");
         }
 
+        /// <summary>Exports the current editor state to a JSON file via SaveFileDialog.</summary>
+        private void ExportProfile()
+        {
+            try
+            {
+                var profile = CaptureProfile("export");
+                var json = JsonSerializer.Serialize(profile, new JsonSerializerOptions
+                {
+                    WriteIndented = true
+                });
+
+                var sfd = new SaveFileDialog
+                {
+                    Title = "Export Tuning Profile",
+                    Filter = "JSON Profile (*.json)|*.json",
+                    FileName = profile.Name + ".json",
+                    DefaultExt = ".json",
+                    OverwritePrompt = true,
+                    CheckFileExists = true,
+                    RestoreDirectory = true
+                };
+
+                if (sfd.ShowDialog() == true)
+                {
+                    var fullPath = System.IO.Path.GetFullPath(sfd.FileName);
+                    try
+                    {
+                        File.WriteAllText(fullPath, json, System.Text.Encoding.UTF8);
+                        _log?.User($"Tuning profile exported: {fullPath}");
+                    }
+                    catch (Exception ex)
+                    {
+                        _log?.Error($"Export failed: {ex.Message}");
+                        MessageBox.Show($"Failed to export profile: {ex.Message}", "Export Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _log?.Error($"Export failed: {ex.Message}");
+                MessageBox.Show($"Failed to export profile: {ex.Message}", "Export Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        /// <summary>Imports a tuning profile from a JSON file via OpenFileDialog. Updates the editor UI only; no hardware write is performed.</summary>
+        private void ImportProfile()
+        {
+            try
+            {
+                var ofd = new OpenFileDialog
+                {
+                    Title = "Import Tuning Profile",
+                    Filter = "JSON Profile (*.json)|*.json",
+                    RestoreDirectory = true,
+                    CheckPathExists = true
+                };
+
+                if (ofd.ShowDialog() != true) return;
+
+                var fullPath = System.IO.Path.GetFullPath(ofd.FileName);
+
+                string jsonContent;
+                try
+                {
+                    jsonContent = File.ReadAllText(fullPath, System.Text.Encoding.UTF8);
+                }
+                catch (Exception ex)
+                {
+                    _log?.Error($"Failed to read profile file: {ex.Message}");
+                    MessageBox.Show($"Failed to read profile file: {ex.Message}", "Import Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                    return;
+                }
+
+                if (string.IsNullOrWhiteSpace(jsonContent.Trim()))
+                {
+                    _log?.Warn("Import skipped: profile file is empty.");
+                    MessageBox.Show("The selected profile file is empty. Import skipped.", "Import Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+
+                TuningProfile importedProfile;
+                try
+                {
+                    importedProfile = JsonSerializer.Deserialize<TuningProfile>(jsonContent, new JsonSerializerOptions
+                    {
+                        PropertyNameCaseInsensitive = true
+                    });
+                }
+                catch (JsonException ex)
+                {
+                    _log?.Error($"Failed to deserialize profile: {ex.Message}");
+                    MessageBox.Show($"The file is not a valid JSON tuning profile.\nError: {ex.Message}", "Import Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                    return;
+                }
+
+                if (importedProfile == null)
+                {
+                    _log?.Warn("Import skipped: deserialized profile is null.");
+                    MessageBox.Show("The profile file could not be parsed. Import skipped.", "Import Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+
+                // Load the profile into the editor UI only - no hardware write is performed.
+                // The user must still click "APPLY NOW" to commit changes to the CPU.
+                LoadIntoUi(importedProfile);
+                ProfileName = importedProfile.Name;
+                _activeProfileName = importedProfile.Name;
+                _acceptedProfileName = importedProfile.Name;
+                _acceptedSnapshot = importedProfile.Clone();
+                HasPendingChanges = true;
+
+                _log?.User($"Tuning profile imported: {importedProfile.Name}. Edit the values and click APPLY NOW to write them.");
+            }
+            catch (Exception ex)
+            {
+                _log?.Error($"Import failed: {ex.Message}");
+                MessageBox.Show($"Failed to import profile: {ex.Message}", "Import Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
         private void SaveProfile()
         {
             var name = string.IsNullOrWhiteSpace(ProfileName)
