@@ -49,11 +49,8 @@ namespace AWR7Plus.ViewModels
         private bool _pawnIoEnabled;
         private bool _isPawnIoBusy;
         private string _pawnIoButtonText;
-        private string _pawnIoButtonToolTip;
         private string _overlayTitle;
         private string _overlayText;
-        private string _driverStatusText;
-        private bool _canInstallDriver;
         private double _controlsOpacity;
 
         private const string NoneProfileName = "none";
@@ -1178,14 +1175,12 @@ namespace AWR7Plus.ViewModels
             if (!isDriverPresent)
             {
                 _pawnIoButtonText = "PAWNIO OC N/A";
-                _pawnIoButtonToolTip = "PawnIO is not installed. Use INSTALL PAWNIO first.";
                 _overlayTitle = "PAWNIO SUPPORT OFF";
                 _overlayText = "The optional PawnIO overclocking backend is not available. Install PawnIO.sys and IntelMSR.bin from C:\\Program Files\\PawnIO to enable this feature.";
             }
             else if (!isReady)
             {
                 _pawnIoButtonText = "PAWNIO OC N/A";
-                _pawnIoButtonToolTip = "PawnIO backend is not ready (module not loaded or driver error).";
                 _overlayTitle = "PAWNIO NOT READY";
                 _overlayText = "PawnIO backend enabled but not ready (driver or module unavailable).";
             }
@@ -1193,10 +1188,6 @@ namespace AWR7Plus.ViewModels
             {
                 // Driver present and ready - show toggle button with appropriate text
                 _pawnIoButtonText = isEnabled ? "PAWNIO OC OFF" : "PAWNIO OC ON";
-                if (isEnabled)
-                    _pawnIoButtonToolTip = "PawnIO support is ON. AWR7+ opens PawnIO and loads IntelMSR.bin for TUNING and CPU die telemetry. Click to stop using the driver; values already written to the CPU are not reverted.";
-                else
-                    _pawnIoButtonToolTip = "PawnIO support is OFF. AWR7+ does not open the PawnIO driver or load IntelMSR.bin; CPU die telemetry and CPU-driven fan curves fall back to the motherboard sensor. Click to enable. Values already written to the CPU are not reverted.";
                 _overlayTitle = string.Empty;
                 _overlayText = string.Empty;
             }

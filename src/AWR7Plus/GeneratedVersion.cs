@@ -4,8 +4,8 @@ namespace AWR7Plus.Models
     public static partial class AppInfo
     {
         public const string Version = "4.0";
-        public const string FullVersion = "4.0.12";
+        public const string FullVersion = "4.0.13";
         public const string VersionLevel = "patch";
-        public const string VersionDate = "2026-12-19 14:20";
+        public const string VersionDate = "2026-12-19 14:42";
     }
 }

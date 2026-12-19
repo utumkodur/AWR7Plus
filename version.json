@@ -1,9 +1,9 @@
 {
     "major":  4,
     "minor":  0,
-    "patch":  12,
+    "patch":  13,
     "level":  "patch",
-    "updated":  "2026-12-19 14:20",
+    "updated":  "2026-12-19 14:42",
     "majorChanges":  [
                          "4.0.0 - optional TUNING (PawnIO/IntelMSR) module (FIVR voltage, turbo/ring ratios, PL1/PL2/Tau, IccMax, EPP, AVX2, BD PROCHOT) behind a driver-agnostic IMsrTransport; CPU Core package-die DTS telemetry for fan curves, MAX/All, TEMP ALERT, tray and SENSORS (2026-12-05 02:59)"
                      ],
@@ -22,7 +22,6 @@
                          "3.12.0 - CPU: Smart Zone performance \u0026 thermal model optimization (2026-12-04 23:47)"
                      ],
     "patchChanges":  [
-                         "3.10.3 - Detect Windows 11 accurately when OS build \u003e= 22000 (2026-12-03 12:55)",
                          "3.11.1 - audit-driven performance round: NVAPI/WMI/UI allocation diet, single StateChanged event for batched LED color changes, fully asynchronous autostart, CTS disposal plus exit resource cleanup, FanTile/Zone view-model extraction (2026-12-03 20:44)",
                          "3.11.2 - storage IOCTL off the shared lock with zero steady-state allocations, coalescing background SettingsFileWriter for config.json with exit flush, ProfileStore retries without Thread.Sleep (2026-12-03 21:03)",
                          "4.0.1 - TUNING fixes (Tau encoding, AVX2 mailbox commands, MaxRatio, IccMax default, IntelMSR allow-list handling), event detaching on exit (K-25), non-blocking fan mode switching (K-22) and fan-mode writes under the mode gate (K-22b) (2026-12-05 19:25)",
@@ -33,6 +32,7 @@
                          "4.0.7 - CPU TEST window polish: zoom-to-fit scaling, labelled configuration, six live metric tiles, human-readable scores, accent progress bar and friendly option names (2026-12-11 01:49)",
                          "4.0.9 - CPU TEST non-modal always-on-top window with single-instance activation, owner-visibility sync, and safe close during active runs (2026-12-14 23:03)",
                          "4.0.10 - Migrate target framework and tooling from .NET 8 to .NET 10 LTS (net10.0-windows); update docs/tooling references (2026-12-15 01:11)",
-                         "4.0.12 - Added profile export/import functionality and a new \u0027Apply on startup\u0027 checkbox with improved UI layout in the Tuning view. (2026-12-19 14:20)"
+                         "4.0.12 - Added profile export/import functionality and a new \u0027Apply on startup\u0027 checkbox with improved UI layout in the Tuning view. (2026-12-19 14:20)",
+                         "4.0.13 - Refactored PawnIO OC logic to remove redundant driver presence fields and tooltips from the UI. (2026-12-19 14:42)"
                      ]
 }

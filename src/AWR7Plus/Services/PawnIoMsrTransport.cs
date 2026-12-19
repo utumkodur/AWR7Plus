@@ -44,7 +44,6 @@ namespace AWR7Plus.Services
 
         private bool _probed;
         private bool _isDriverInstalled;
-        private bool _isDriverPresent;
         private bool _moduleLoaded;
         private bool _ready;
         private string _statusMessage = "Not initialized.";
